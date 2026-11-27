@@ -13,5 +13,4 @@ database_id = "d28ea7a8-35d9-4839-b11d-7a50b4dab689"
 
 [vars]
 ENVIRONMENT = "production"
-GOOGLE_DRIVE_FOLDER_ID = "1IH2cWAAtNLuUfzeaVpDmv4pn6p3AQozQ"
-GOOGLE_DRIVE_ACCOUNT = "sistemagithub@gmail.com"
+PUBLIC_URL = ""

@@ -1,29 +1,23 @@
 @echo off
-title GuiaData - Deploy para Cloudflare
+title GuiaData - Publicar na Nuvem
 chcp 65001 >nul
-cls
+cd /d "%~dp0"
 
 echo ========================================================
-echo   GuiaData 3.5 — Deploy Direto para Cloudflare
+echo   GuiaData - Publicacao Oficial na Nuvem
 echo ========================================================
 echo.
 
-set PATH=C:\Program Files\nodejs;%PATH%
-cd /d "c:\Users\Lenovo2user\.gemini\antigravity\scratch\wv-contabilidade\guiadata"
-
-echo [1/2] Iniciando deploy direto via Wrangler...
-echo (Se o navegador abrir pedindo autorizacao da Cloudflare, clique em 'Allow')
-echo.
-
-cmd /c npx -y wrangler deploy
-
-echo.
+call npx wrangler deploy
 if %errorlevel% equ 0 (
+    echo.
     echo ========================================================
-    echo   🎉 SUCESSO! GuiaData publicado na Cloudflare!
+    echo   SUCESSO! GuiaData atualizado em producao na nuvem!
     echo ========================================================
 ) else (
-    echo [AVISO] Se o deploy pedir login, autorize na janela do navegador.
+    echo.
+    echo [AVISO] Nao autenticado ou falha no envio. Execute:
+    echo   npx wrangler login
 )
 
 echo.

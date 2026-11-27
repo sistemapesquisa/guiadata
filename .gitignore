@@ -1,5 +1,6 @@
 node_modules/
 .wrangler/
+.deploy_cache/
 .env
 *.sqlite
 *.db

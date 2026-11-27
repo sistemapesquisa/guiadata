@@ -1,124 +1,81 @@
-/**
- * GuiaData 3.5 — Service Worker
- * Provides 100% Offline Capability, High-Speed Caching (Stale-While-Revalidate),
- * and PWA installability.
- */
-
-const CACHE_NAME = 'guiadata-v6.0.5-full-audit';
+const CACHE_NAME = 'guiadata-v11.3.0';
 const PRECACHE_ASSETS = [
   '/',
   '/index.html',
-  '/css/styles.css',
-  '/js/app.js',
   '/manifest.json',
+  '/css/tokens.css',
+  '/css/layout.css',
+  '/css/components.css',
+  '/js/main.js',
+  '/js/core/state.js',
+  '/js/core/api.js',
+  '/js/core/ui.js',
+  '/js/core/qrcode.js',
+  '/js/modules/auth.js',
+  '/js/modules/projects.js',
+  '/js/modules/backups.js',
+  '/js/modules/workspace.js',
+  '/js/modules/builder.js',
+  '/js/modules/library.js',
+  '/js/modules/collector.js',
+  '/js/modules/results.js',
+  '/js/modules/team.js',
   '/icons/icon.svg',
   '/icons/icon-192.png',
-  '/icons/icon-512.png',
-  'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css',
-  'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',
-  'https://cdn.jsdelivr.net/npm/chart.js',
-  'https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js'
+  '/icons/icon-512.png'
 ];
 
-// Install: Pre-cache core shell
-self.addEventListener('install', event => {
+self.addEventListener('install', (event) => {
   self.skipWaiting();
   event.waitUntil(
-    caches.open(CACHE_NAME).then(async cache => {
-      // Safe addAll using allSettled to ensure installation never fails on 1 CDN glitch
-      const promises = PRECACHE_ASSETS.map(url => 
-        fetch(url, { mode: url.startsWith('http') ? 'cors' : 'same-origin' })
-          .then(res => {
-            if (res.ok) return cache.put(url, res);
-          })
-          .catch(err => {
-            // Quiet fallback for external assets
-          })
-      );
-      return Promise.allSettled(promises);
-    })
+    caches.open(CACHE_NAME).then((cache) =>
+      Promise.allSettled(
+        PRECACHE_ASSETS.map((url) =>
+          fetch(url, { cache: 'reload' }).then((res) => (res.ok ? cache.put(url, res) : null)).catch(() => null)
+        )
+      )
+    )
   );
 });
 
-// Activate: Clean up old cache versions
-self.addEventListener('activate', event => {
+self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then(keys => {
-      return Promise.all(
-        keys.filter(key => key !== CACHE_NAME).map(key => caches.delete(key))
-      );
-    }).then(() => self.clients.claim())
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim())
   );
 });
 
-// Fetch: Strategy depending on request type
-self.addEventListener('fetch', event => {
-  const request = event.request;
-  const url = new URL(request.url);
+self.addEventListener('fetch', (event) => {
+  const req = event.request;
+  if (req.method !== 'GET') return;
 
-  // Skip non-GET requests
-  if (request.method !== 'GET') return;
+  const url = new URL(req.url);
 
-  // 1. Navigation requests (HTML page): Network First, fallback to cached index.html
-  if (request.mode === 'navigate') {
+  if (req.mode === 'navigate') {
     event.respondWith(
-      fetch(request)
-        .then(response => {
-          const resClone = response.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put('/', resClone));
-          return response;
+      fetch(req)
+        .then((res) => {
+          const clone = res.clone();
+          caches.open(CACHE_NAME).then((c) => c.put('/', clone));
+          return res;
         })
-        .catch(() => {
-          return caches.match('/') || caches.match('/index.html');
-        })
+        .catch(() => caches.match('/') || caches.match('/index.html'))
     );
     return;
   }
 
-  // 2. API requests: Network First, fallback to cache for offline read-only if present
-  if (url.pathname.startsWith('/api/')) {
+  if (url.origin === self.location.origin && !url.pathname.startsWith('/api/')) {
     event.respondWith(
-      fetch(request)
-        .then(response => {
-          if (response.ok && (url.pathname === '/api/forms' || url.pathname === '/api/cloud/status')) {
-            const resClone = response.clone();
-            caches.open(CACHE_NAME).then(cache => cache.put(request, resClone));
+      fetch(req)
+        .then((res) => {
+          if (res && res.status === 200) {
+            const clone = res.clone();
+            caches.open(CACHE_NAME).then((c) => c.put(req, clone));
           }
-          return response;
+          return res;
         })
-        .catch(() => caches.match(request))
+        .catch(() => caches.match(req))
     );
-    return;
   }
-
-  // 3. Same-origin assets (app.js, styles.css, etc.): Network-First so users always see updates immediately
-  if (url.origin === self.location.origin) {
-    event.respondWith(
-      fetch(request)
-        .then(networkResponse => {
-          if (networkResponse && networkResponse.status === 200) {
-            const resClone = networkResponse.clone();
-            caches.open(CACHE_NAME).then(cache => cache.put(request, resClone));
-          }
-          return networkResponse;
-        })
-        .catch(() => caches.match(request))
-    );
-    return;
-  }
-
-  // 4. External CDN Assets: Stale-While-Revalidate
-  event.respondWith(
-    caches.match(request).then(cachedResponse => {
-      const fetchPromise = fetch(request).then(networkResponse => {
-        if (networkResponse && networkResponse.status === 200) {
-          const resClone = networkResponse.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put(request, resClone));
-        }
-        return networkResponse;
-      }).catch(() => null);
-
-      return cachedResponse || fetchPromise;
-    })
-  );
 });

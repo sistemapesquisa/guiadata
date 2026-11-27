@@ -1,58 +1,33 @@
-# 🚀 GuiaData — Plataforma Inteligente de Pesquisa & Auditoria de Campo
+# GuiaData — Plataforma de Pesquisas Eleitorais, Coleta de Campo & Auditoria
 
-Plataforma moderna para gestão de pesquisas eleitorais, opinião pública, auditoria e coletas de dados de campo. Compatível nativamente com o protocolo **OpenRosa (ODK Collect)**, integrada ao **Google Drive** e hospedada de forma **100% gratuita** na **Cloudflare (Pages + D1)**.
+Plataforma corporativa em nuvem para criação de questionários, coleta em campo (Web Offline e ODK Collect via QR Code), auditoria por áudio/GPS, mapa interativo e exportação estatística em Excel (`.xlsx`), CSV, SPSS (`.sps`) e R (`.R`).
 
----
-
-## 🌟 Arquitetura Serverless (100% Gratuita)
-
-- **Frontend:** PWA Dark Glassmorphism 3.5 com Leaflet, Form Builder visual e Simulador Mobile.
-- **Backend:** Cloudflare Pages Functions / `_worker.js` (Processamento edge ultrarrápido).
-- **Banco de Dados:** Cloudflare D1 (SQLite distribuído globalmente na borda da Cloudflare).
-- **Google Drive:** Vinculado à pasta da sua conta pessoal:
-  - **Pasta:** [GuiaData no Google Drive](https://drive.google.com/drive/u/1/folders/1IH2cWAAtNLuUfzeaVpDmv4pn6p3AQozQ)
-  - **ID:** `1IH2cWAAtNLuUfzeaVpDmv4pn6p3AQozQ`
-  - **Conta:** `sistemagithub@gmail.com`
+- **URL de Produção:** `https://guiadata.sistemagithub.workers.dev`
+- **Arquitetura em Nuvem:** Cloudflare Workers (`_worker.js`) + Banco D1 (`guiadata-prod`) + Assets estáticos (`public/`)
 
 ---
 
-## 🛠️ Passo a Passo para Publicar no Cloudflare Pages (Grátis)
+## Principais Recursos
 
-### 1. Criar o Banco D1 no Cloudflare
-1. Acesse o [Painel da Cloudflare](https://dash.cloudflare.com/)
-2. Vá em **Storage & Databases** ➔ **D1 SQL Database**
-3. Clique em **Create Database**, digite o nome **`guiadata-prod`** e clique em **Create**.
-4. Na aba **Console**, cole o conteúdo de `schema.sql` e clique em **Execute** para criar todas as tabelas.
-
-### 2. Conectar com o GitHub no Cloudflare Pages
-1. No painel Cloudflare, vá em **Compute (Workers & Pages)** ➔ **Create application** ➔ **Pages** ➔ **Connect to Git**.
-2. Selecione a sua conta GitHub (`sistemagithub`) e escolha o repositório **`guiadata`**.
-3. Em **Build settings**:
-   - **Framework preset:** `None`
-   - **Build command:** *(deixe em branco)*
-   - **Build output directory:** `public`
-4. Clique em **Save and Deploy**.
-
-### 3. Vincular o Banco D1 ao Pages
-1. Na página do seu projeto no Cloudflare Pages, vá em **Settings** ➔ **Functions**.
-2. Em **D1 database bindings**, clique em **Add binding**:
-   - **Variable name:** `DB`
-   - **D1 database:** Selecione **`guiadata-prod`**
-3. Clique em **Save**.
-
-### 4. Configurar as Variáveis de Ambiente
-Em **Settings** ➔ **Environment variables**, adicione:
-- `GOOGLE_DRIVE_FOLDER_ID` = `1IH2cWAAtNLuUfzeaVpDmv4pn6p3AQozQ`
-- `GOOGLE_DRIVE_ACCOUNT` = `sistemagithub@gmail.com`
-
-🎉 **Pronto!** O sistema estará online no seu subdomínio gratuito (ex: `https://guiadata.pages.dev`).
+- **Construtor Visual de Questionários:** lógica condicional, cotas amostrais, regras de validação, áudio de auditoria em segundo plano, foto compactada e modo página única ou tela a tela.
+- **Coleta 1-Clique no ODK Collect (4G/5G e Wi-Fi):** leitura direta por QR Code individual ou geral com bloqueios administrativos configuráveis no aparelho.
+- **Mapa Interativo & Relatórios:** marcadores coloridos por variável/auditoria, múltiplas camadas sem chave de API, cruzamento bivariado (Qui-Quadrado e V de Cramér) e galeria de áudios.
+- **Planilha Executiva em Português (`.xlsx`):** 5 abas prontas (`Respostas`, `Resumo da Pesquisa`, `Equipe de Campo`, `Dicionario de Variaveis` e `Base Codificada`) com links clicáveis para áudios reais.
+- **Central de Backups & Espaço:** criação de pontos de restauração, exportação/importação seletiva (`.json`), backup automático antes de exclusões e limpeza seletiva de arquivos de áudio mantendo respostas e GPS intactos.
 
 ---
 
-## 📱 Como Conectar o ODK Collect no Celular
+## Como Atualizar Diretamente na Nuvem
 
-1. Abra o app **ODK Collect** no celular do pesquisador.
-2. Vá em **Configurações do Projeto** ➔ **Servidor**.
-3. Em **URL**, digite o link do seu sistema:
-   `https://guiadata.pages.dev`
-4. O app baixará automaticamente todos os questionários publicados e enviará as coletas de volta para a nuvem!
+1. Instale dependências (se necessário):
+   ```bash
+   npm install
+   ```
+2. Autentique na conta Cloudflare (caso ainda não esteja logado neste computador):
+   ```bash
+   npx wrangler login
+   ```
+3. Publique as alterações direto em produção:
+   ```bash
+   npx wrangler deploy
+   ```

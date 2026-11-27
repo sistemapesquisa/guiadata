@@ -7,7 +7,7 @@ INSERT OR REPLACE INTO users (id, name, email, password_hash, role, status, perm
 VALUES 
 ('admin_user', 'Clara Admin', 'sistemagithub@gmail.com', 'admin123', 'Admin', 'ativo', '{"can_create_projects":true,"can_view_maps":true,"can_export_data":true,"can_edit_forms":true,"can_manage_users":true}'),
 ('user_admin', 'Clara Admin', 'admin@guiadata.com', 'admin123', 'Admin', 'ativo', '{"can_create_projects":true,"can_view_maps":true,"can_export_data":true,"can_edit_forms":true,"can_manage_users":true}'),
-('dev_user', 'Gustavo Dev', 'dev@guiadata.com', 'dev123', 'DEV', 'ativo', '{"can_create_projects":true,"can_view_maps":true,"can_export_data":true,"can_edit_forms":true,"can_manage_users":true}'),
+('dev_user', 'Suporte GuiaData', 'suporte@guiadata.com.br', 'dev123', 'DEV', 'ativo', '{"can_create_projects":true,"can_view_maps":true,"can_export_data":true,"can_edit_forms":true,"can_manage_users":true}'),
 ('researcher_1', 'Ana Pesquisadora', 'ana@guiadata.com', 'pesquisa123', 'Researcher', 'ativo', '{"can_create_projects":false,"can_view_maps":true,"can_export_data":false,"can_edit_forms":false,"can_manage_users":false}'),
 ('odk_collector', 'Agente ODK Collect', 'odk@guiadata.com', 'pesquisa123', 'Researcher', 'ativo', '{"can_create_projects":false,"can_view_maps":true,"can_export_data":false,"can_edit_forms":false,"can_manage_users":false}'),
 ('pesquisador_1', 'Pesquisador Web', 'web@guiadata.com', 'pesquisa123', 'Researcher', 'ativo', '{"can_create_projects":false,"can_view_maps":true,"can_export_data":false,"can_edit_forms":false,"can_manage_users":false}');

@@ -1,11 +1,11 @@
 $Host.UI.RawUI.WindowTitle = "GuiaData - Publicar no GitHub"
-$env:PATH = "C:\Users\Lenovo2user\AppData\Local\Programs\Git\cmd;C:\Users\Lenovo2user\AppData\Local\Programs\Git\mingw64\bin;$env:PATH"
+if (Test-Path "C:\Program Files\Git\cmd") { $env:PATH = "C:\Program Files\Git\cmd;$env:PATH" }
 
-Set-Location "c:\Users\Lenovo2user\.gemini\antigravity\scratch\wv-contabilidade\guiadata"
+Set-Location $PSScriptRoot
 
 Clear-Host
 Write-Host "========================================================" -ForegroundColor Cyan
-Write-Host "  GuiaData 3.5 - Publicador Oficial para o GitHub" -ForegroundColor Cyan
+Write-Host "  GuiaData - Publicador Oficial para o GitHub" -ForegroundColor Cyan
 Write-Host "========================================================" -ForegroundColor Cyan
 Write-Host ""
 Write-Host "Repositorio: https://github.com/sistemapesquisa/guiadata.git" -ForegroundColor Gray
