@@ -10,7 +10,7 @@
   <meta name="theme-color" content="#1d4ed8">
 
   <link rel="canonical" href="./">
-  <link rel="manifest" href="manifest.json?v=11.3.0">
+  <link rel="manifest" href="manifest.json?v=11.4.0">
   <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -41,14 +41,14 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
     integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
-  <link rel="stylesheet" href="css/tokens.css?v=11.3.0">
-  <link rel="stylesheet" href="css/layout.css?v=11.3.0">
-  <link rel="stylesheet" href="css/components.css?v=11.3.0">
+  <link rel="stylesheet" href="css/tokens.css?v=11.4.0">
+  <link rel="stylesheet" href="css/layout.css?v=11.4.0">
+  <link rel="stylesheet" href="css/components.css?v=11.4.0">
 
   <script>
     if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
       window.addEventListener('load', function () {
-        navigator.serviceWorker.register('service-worker.js?v=11.3.0').catch(function () {});
+        navigator.serviceWorker.register('service-worker.js?v=11.4.0').catch(function () {});
       });
     }
   </script>
@@ -147,9 +147,17 @@
             <i class="fa-solid fa-mobile-screen" aria-hidden="true"></i>
             <span class="sidebar-label">Coletor Web</span>
           </button>
-          <button type="button" class="nav-link" data-view="team" title="Equipe de Campo">
+          <button type="button" class="nav-link" data-view="team" title="Equipe e Cargos">
             <i class="fa-solid fa-users" aria-hidden="true"></i>
             <span class="sidebar-label">Equipe</span>
+          </button>
+          <button type="button" class="nav-link is-hidden" data-view="audit" title="Auditoria Interna">
+            <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
+            <span class="sidebar-label">Auditoria</span>
+          </button>
+          <button type="button" class="nav-link is-hidden" data-view="dev" title="Painel Super Admin">
+            <i class="fa-solid fa-terminal" aria-hidden="true"></i>
+            <span class="sidebar-label">Painel Dev</span>
           </button>
         </nav>
 
@@ -196,7 +204,7 @@
 
   <div id="toast-root" class="toast-stack" aria-live="polite"></div>
 
-  <script type="module" src="js/main.js?v=11.3.0"></script>
+  <script type="module" src="js/main.js?v=11.4.0"></script>
 </body>
 
 </html>

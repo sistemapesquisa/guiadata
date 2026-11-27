@@ -1,4 +1,4 @@
-const CACHE_NAME = 'guiadata-v11.3.0';
+const CACHE_NAME = 'guiadata-v11.4.0';
 const PRECACHE_ASSETS = [
   '/',
   '/index.html',
@@ -20,6 +20,8 @@ const PRECACHE_ASSETS = [
   '/js/modules/collector.js',
   '/js/modules/results.js',
   '/js/modules/team.js',
+  '/js/modules/audit.js',
+  '/js/modules/dev.js',
   '/icons/icon.svg',
   '/icons/icon-192.png',
   '/icons/icon-512.png'

@@ -7,8 +7,17 @@ export const state = {
 
   forms: [],
   users: [],
+  roles: { builtinRoles: [], customRoles: [], permissionCatalog: [] },
   routes: [],
   library: [],
+  auditFilters: {
+    search: '',
+    category: 'all',
+    severity: 'all',
+    actor_id: 'all',
+    period: 'all',
+    page: 1
+  },
   odkQrConfig: null,
   odkQrMode: 'token', // 'token' | 'manual_login'
   odkQrUserId: '',

@@ -1,13 +1,22 @@
 import { state } from '../core/state.js';
 import { apiFetch, getAuthToken, setAuthSession } from '../core/api.js';
-import { canBuildForms, canManageTeam, roleLabel, showToast } from '../core/ui.js';
+import {
+  canViewProjects,
+  canBuildForms,
+  canManageTeam,
+  canViewAuditLogs,
+  hasUserCapability,
+  isDevUser,
+  roleLabel,
+  showToast
+} from '../core/ui.js';
 
 export function updateSidebarPermissions() {
   const nameEl = document.getElementById('sidebar-user-name');
   const roleEl = document.getElementById('sidebar-user-role');
   const avatarEl = document.getElementById('topbar-user-avatar');
   if (nameEl) nameEl.textContent = state.user ? state.user.name : '—';
-  if (roleEl) roleEl.textContent = state.user ? roleLabel(state.user.role) : '—';
+  if (roleEl) roleEl.textContent = state.user ? roleLabel(state.user.role, state.user.role_name) : '—';
   if (avatarEl) {
     const parts = String(state.user?.name || 'GD').trim().split(/\s+/);
     const initials = parts.length > 1 ? (parts[0][0] + parts[parts.length - 1][0]) : String(parts[0] || 'GD').slice(0, 2);
@@ -17,13 +26,23 @@ export function updateSidebarPermissions() {
   const countBadge = document.getElementById('nav-projects-count');
   if (countBadge) countBadge.textContent = String((state.forms || []).length);
 
+  const navProjects = document.querySelector('.nav-link[data-view="projects"]');
   const navLib = document.querySelector('.nav-link[data-view="library"]');
+  const navCol = document.querySelector('.nav-link[data-view="collector"]');
   const navTeam = document.querySelector('.nav-link[data-view="team"]');
+  const navAudit = document.querySelector('.nav-link[data-view="audit"]');
+  const navDev = document.querySelector('.nav-link[data-view="dev"]');
   const newBtn = document.getElementById('sidebar-new-btn');
+  const statusPanel = document.getElementById('sidebar-status-panel');
 
+  if (navProjects) navProjects.classList.toggle('is-hidden', !canViewProjects());
   if (navLib) navLib.classList.toggle('is-hidden', !canBuildForms());
+  if (navCol) navCol.classList.toggle('is-hidden', !hasUserCapability('submit_interviews'));
   if (navTeam) navTeam.classList.toggle('is-hidden', !canManageTeam());
+  if (navAudit) navAudit.classList.toggle('is-hidden', !canViewAuditLogs());
+  if (navDev) navDev.classList.toggle('is-hidden', !isDevUser());
   if (newBtn) newBtn.classList.toggle('is-hidden', !canBuildForms());
+  if (statusPanel && !canViewProjects()) statusPanel.classList.add('is-hidden');
 }
 
 export function showLoginScreen() {
@@ -57,9 +76,16 @@ export async function restoreSession() {
 }
 
 export function logout() {
+  if (getAuthToken()) {
+    apiFetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
+  }
   setAuthSession(null, null);
   state.forms = [];
+  state.users = [];
+  state.roles = { builtinRoles: [], customRoles: [], permissionCatalog: [] };
   state.builderForm = null;
+  state.collectorForm = null;
+  state.collectorFormId = null;
   state.activeProjectId = null;
   state.interviewsItems = [];
   showLoginScreen();

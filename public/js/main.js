@@ -1,5 +1,11 @@
 import { state } from './core/state.js';
-import { closeModal, showToast } from './core/ui.js';
+import {
+  closeModal,
+  showToast,
+  canViewProjects,
+  canViewAuditLogs,
+  isDevUser
+} from './core/ui.js';
 import {
   bindLoginForm,
   restoreSession,
@@ -13,7 +19,9 @@ import { renderWorkspaceView } from './modules/workspace.js';
 import { initBuilderForm } from './modules/builder.js';
 import { loadUserLibrary, renderLibraryView } from './modules/library.js';
 import { renderCollectorView, syncOfflineQueue } from './modules/collector.js';
-import { renderTeamView } from './modules/team.js';
+import { renderTeamView, loadRolesCatalog } from './modules/team.js';
+import { renderAuditView } from './modules/audit.js';
+import { renderDevControlView } from './modules/dev.js';
 
 const THEME_PREF_KEY = 'guiadata_theme_pref';
 
@@ -118,7 +126,13 @@ function renderTopbarContext(view) {
       }
     });
   } else if (view !== 'workspace') {
-    const titles = { library: 'Minha Biblioteca', collector: 'Coletor Web', team: 'Equipe de Campo' };
+    const titles = {
+      library: 'Minha Biblioteca',
+      collector: 'Coletor Web',
+      team: 'Equipe & Cargos',
+      audit: 'Auditoria Interna',
+      dev: 'Painel Super Admin'
+    };
     ctx.innerHTML = `
       <div class="topbar-proj-crumb">
         <span class="topbar-proj-title">${titles[view] || 'GuiaData'}</span>
@@ -128,6 +142,10 @@ function renderTopbarContext(view) {
 }
 
 async function navigate(view, extraData = null) {
+  if (view === 'dev' && !isDevUser()) view = canViewProjects() ? 'projects' : 'collector';
+  if (view === 'audit' && !canViewAuditLogs()) view = canViewProjects() ? 'projects' : 'collector';
+  if (view === 'projects' && !canViewProjects()) view = 'collector';
+
   state.activeView = view;
   toggleMobileSidebar(false);
 
@@ -135,7 +153,7 @@ async function navigate(view, extraData = null) {
   if (shell) shell.classList.toggle('is-workspace-rail', view === 'workspace');
 
   const statusPanel = document.getElementById('sidebar-status-panel');
-  if (statusPanel) statusPanel.classList.toggle('is-hidden', view !== 'projects');
+  if (statusPanel) statusPanel.classList.toggle('is-hidden', view !== 'projects' || !canViewProjects());
 
   document.querySelectorAll('#sidebar-nav .nav-link').forEach((btn) => {
     const activeTarget = view === 'workspace' ? 'projects' : view;
@@ -159,6 +177,10 @@ async function navigate(view, extraData = null) {
       renderCollectorView(container, extraData);
     } else if (view === 'team') {
       await renderTeamView(container);
+    } else if (view === 'audit') {
+      await renderAuditView(container);
+    } else if (view === 'dev') {
+      await renderDevControlView(container);
     }
   } catch (err) {
     showToast('error', err.message || 'Erro ao carregar visualização.');
@@ -200,11 +222,11 @@ async function connectWebSocket() {
 }
 
 async function bootstrapAuthenticatedApp() {
-  await Promise.all([loadForms(), loadUserLibrary()]);
+  await Promise.all([loadForms(), loadUserLibrary().catch(() => {}), loadRolesCatalog().catch(() => {})]);
   updateSidebarPermissions();
   await syncOfflineQueue();
   connectWebSocket();
-  if (state.user && state.user.role === 'Researcher') {
+  if (!canViewProjects()) {
     await navigate('collector');
   } else {
     await navigate('projects');

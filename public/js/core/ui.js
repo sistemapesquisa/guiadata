@@ -13,41 +13,91 @@ export function cleanResearcherName(raw) {
   return String(raw || '').replace(/\s*\([^)]*\)\s*/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
-export function canBuildForms() {
-  const role = state.user ? state.user.role : '';
-  return ['DEV', 'Admin', 'Analyst', 'Coordinator'].includes(role);
-}
-
-export function canViewReports() {
-  const role = state.user ? state.user.role : '';
-  return ['DEV', 'Admin', 'Analyst', 'Coordinator', 'Supervisor'].includes(role);
-}
-
-export function canAuditAudio() {
-  const role = state.user ? state.user.role : '';
-  return ['DEV', 'Admin', 'Analyst', 'Coordinator', 'Supervisor'].includes(role);
-}
-
-export function canManageTeam() {
-  const role = state.user ? state.user.role : '';
-  return ['DEV', 'Admin', 'Coordinator'].includes(role);
+export function isDevUser() {
+  return Boolean(state.user && (state.user.is_dev === true || state.user.role === 'DEV'));
 }
 
 export function isAdminRole() {
   const role = state.user ? state.user.role : '';
-  return ['DEV', 'Admin'].includes(role);
+  return isDevUser() || role === 'Admin';
 }
 
-export function roleLabel(role) {
+export function hasUserCapability(cap) {
+  if (!state.user) return false;
+  if (isDevUser()) return true;
+  if (Array.isArray(state.user.capabilities)) {
+    return state.user.capabilities.includes('all') || state.user.capabilities.includes(cap);
+  }
+  const fallback = {
+    Admin: ['all'],
+    Coordinator: ['view_projects', 'view_all_projects', 'build_forms', 'manage_forms', 'manage_odk', 'manage_users', 'view_reports', 'export_data', 'submit_interviews', 'audit_interviews'],
+    Analyst: ['view_projects', 'view_all_projects', 'build_forms', 'manage_forms', 'view_reports', 'export_data', 'submit_interviews', 'audit_interviews'],
+    Supervisor: ['view_projects', 'view_all_projects', 'view_reports', 'audit_interviews', 'submit_interviews'],
+    Researcher: ['submit_interviews']
+  };
+  const caps = fallback[state.user.role] || [];
+  return caps.includes('all') || caps.includes(cap);
+}
+
+export function canViewProjects() {
+  return hasUserCapability('view_projects');
+}
+
+export function canViewAllProjects() {
+  return hasUserCapability('view_all_projects');
+}
+
+export function canBuildForms() {
+  return hasUserCapability('build_forms');
+}
+
+export function canManageForms() {
+  return hasUserCapability('manage_forms');
+}
+
+export function canViewReports() {
+  return hasUserCapability('view_reports');
+}
+
+export function canAuditAudio() {
+  return hasUserCapability('audit_interviews');
+}
+
+export function canExportData() {
+  return hasUserCapability('export_data');
+}
+
+export function canManageTeam() {
+  return hasUserCapability('manage_users');
+}
+
+export function canManageBackups() {
+  return hasUserCapability('manage_backups') || isAdminRole();
+}
+
+export function canViewAuditLogs() {
+  return hasUserCapability('view_audit_logs') || isAdminRole();
+}
+
+export function roleLabel(role, explicitLabel = '') {
+  if (explicitLabel) return explicitLabel;
+  if (role === 'DEV') return isDevUser() ? 'Super Admin Dev' : 'Administrador';
   const map = {
-    DEV: 'Administrador',
     Admin: 'Administrador',
     Analyst: 'Analista',
     Coordinator: 'Coordenador',
     Supervisor: 'Supervisor',
-    Researcher: 'Pesquisador'
+    Researcher: 'Pesquisador de Campo'
   };
-  return map[role] || role || 'Usuário';
+  if (map[role]) return map[role];
+  if (state.roles && Array.isArray(state.roles.customRoles)) {
+    const found = state.roles.customRoles.find((r) => r.id === role || r.name === role);
+    if (found) return found.name;
+  }
+  if (state.user && state.user.role === role && state.user.role_name) {
+    return state.user.role_name;
+  }
+  return role || 'Colaborador';
 }
 
 export function formatDateTime(iso) {

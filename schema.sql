@@ -151,7 +151,11 @@ CREATE TABLE IF NOT EXISTS quotas (
 CREATE TABLE IF NOT EXISTS custom_roles (
     id TEXT PRIMARY KEY,
     name TEXT NOT NULL,
-    permissions_json TEXT NOT NULL DEFAULT '[]'
+    description TEXT DEFAULT '',
+    permissions_json TEXT NOT NULL DEFAULT '[]',
+    created_by TEXT DEFAULT '',
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
 );
 
 -- 12. Trilha de Auditoria Criptográfica Encadeada (SHA-256)

@@ -528,9 +528,14 @@ export function renderInteractiveFormSession(host, formObj, { previewOnly = fals
         session.startedAt = Date.now();
         renderStep();
       } catch (err) {
+        const msg = String(err?.message || '');
+        if (/permiss|liberado|implantado|bloquead|suspens|autorizad/i.test(msg)) {
+          showToast('error', msg);
+          return;
+        }
         state.collectorOfflineQueue.push(payloadMeta);
         saveOfflineQueue();
-        showToast('warning', `Sem conexão: entrevista salva na fila offline (${err.message}).`);
+        showToast('warning', `Sem conexão: entrevista salva na fila offline (${msg}).`);
         session.idx = 0;
         session.answers = {};
         renderStep();
@@ -543,11 +548,19 @@ export function renderInteractiveFormSession(host, formObj, { previewOnly = fals
 
 export function renderCollectorView(container, customForm = null) {
   loadOfflineQueue();
-  if (customForm) startActiveFormSession(customForm);
-  else if (!state.collectorForm || !state.forms.some((f) => f.id === state.collectorFormId)) {
+  if (customForm) {
+    startActiveFormSession(customForm);
+  } else if (state.forms.length === 0) {
+    state.collectorForm = null;
+    state.collectorFormId = null;
+  } else if (!state.collectorForm || !state.forms.some((f) => f.id === state.collectorFormId)) {
     const published = state.forms.filter((f) => f.status === 'published');
     const initial = state.forms.find((f) => f.id === state.collectorFormId) || published[0] || state.forms[0];
     if (initial) startActiveFormSession(initial);
+    else {
+      state.collectorForm = null;
+      state.collectorFormId = null;
+    }
   }
 
   const formOpts = state.forms.map((f) =>
@@ -562,7 +575,7 @@ export function renderCollectorView(container, customForm = null) {
       </div>
       <div class="page-head-actions">
         ${state.collectorOfflineQueue.length > 0 ? `<button type="button" class="btn btn-sm btn-accent" id="btn-sync-offline">Sincronizar fila (${state.collectorOfflineQueue.length})</button>` : ''}
-        <select id="col-form-select" class="select col-w-md" aria-label="Selecionar pesquisa">${formOpts || '<option value="">Nenhum projeto</option>'}</select>
+        <select id="col-form-select" class="select col-w-md" aria-label="Selecionar pesquisa">${formOpts || '<option value="">Nenhum questionário liberado</option>'}</select>
       </div>
     </div>
 
@@ -586,6 +599,11 @@ export function renderCollectorView(container, customForm = null) {
   if (host && state.collectorForm) {
     renderInteractiveFormSession(host, state.collectorForm, { previewOnly: false });
   } else if (host) {
-    host.innerHTML = '<div class="surface empty-box"><h3>Nenhum questionário disponível</h3></div>';
+    host.innerHTML = `
+      <div class="surface empty-box">
+        <h3>Nenhum questionário liberado para o seu usuário</h3>
+        <p class="text-sm text-secondary">Solicite à coordenação a liberação e implantação da pesquisa correspondente à sua área.</p>
+      </div>
+    `;
   }
 }
