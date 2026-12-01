@@ -20,7 +20,7 @@ let teamFilterRole = 'all';
 
 const RESERVED_ROLE_NAMES = new Set([
   'admin', 'administrador', 'administradora', 'dev', 'desenvolvedor', 'superadmin', 'super admin',
-  'master', 'sistema', 'system', 'suporte', 'coordinator', 'coordenador', 'coordenadora',
+  'master', 'sistema', 'system', 'suporte', 'controle externo', 'coordinator', 'coordenador', 'coordenadora',
   'coordenador de pesquisas', 'coordenacao', 'analyst', 'analista', 'analista estatistico',
   'estatistico', 'supervisor', 'supervisora', 'supervisor de campo', 'supervisao',
   'researcher', 'pesquisador', 'pesquisadora', 'pesquisador de campo', 'entrevistador', 'entrevistadora'
@@ -51,11 +51,6 @@ export async function loadRolesCatalog() {
 }
 
 function isRoleProjectRestricted(roleId) {
-  if (roleId === 'Admin' || roleId === 'DEV') return false;
-  const b = (state.roles.builtinRoles || []).find((r) => r.id === roleId);
-  if (b) return !b.capabilities.includes('all') && !b.capabilities.includes('view_all_projects');
-  const c = (state.roles.customRoles || []).find((r) => r.id === roleId);
-  if (c) return !c.capabilities.includes('all') && !c.capabilities.includes('view_all_projects');
   return roleId === 'Researcher';
 }
 
@@ -407,7 +402,7 @@ function openRoleModal(existingRole, onDone) {
           </div>
         </div>
 
-        <div id="role-isolation-hint" class="role-hint-banner"></div>
+        <div id="role-isolation-hint" class="role-hint-banner">Cargos personalizados visualizam os projetos da plataforma conforme as permissões marcadas abaixo (a trava individual por pesquisa aplica-se somente a Pesquisadores de Campo).</div>
 
         <div class="stack-sm">${groupsHtml}</div>
       </form>
@@ -415,12 +410,10 @@ function openRoleModal(existingRole, onDone) {
     onMount: (bodyEl) => {
       const nameIn = bodyEl.querySelector('#r-name');
       const warnEl = bodyEl.querySelector('#role-dup-warning');
-      const hintEl = bodyEl.querySelector('#role-isolation-hint');
       const getCb = (id) => bodyEl.querySelector(`.role-cap-cb[value="${id}"]`);
 
       const syncLogicalDependencies = (changedId = '') => {
         const cbViewProj = getCb('view_projects');
-        const cbViewAll = getCb('view_all_projects');
         const cbReports = getCb('view_reports');
         const cbAudit = getCb('audit_interviews');
         const cbExport = getCb('export_data');
@@ -429,7 +422,7 @@ function openRoleModal(existingRole, onDone) {
         const cbOdk = getCb('manage_odk');
 
         if (changedId === 'view_projects' && cbViewProj && !cbViewProj.checked) {
-          [cbViewAll, cbReports, cbAudit, cbExport, cbBuild, cbManageForms, cbOdk].forEach((c) => { if (c) c.checked = false; });
+          [cbReports, cbAudit, cbExport, cbBuild, cbManageForms, cbOdk].forEach((c) => { if (c) c.checked = false; });
         } else if (changedId === 'view_reports' && cbReports && !cbReports.checked) {
           [cbAudit, cbExport].forEach((c) => { if (c) c.checked = false; });
         } else if (changedId === 'build_forms' && cbBuild && !cbBuild.checked) {
@@ -437,16 +430,8 @@ function openRoleModal(existingRole, onDone) {
         } else {
           if (cbManageForms?.checked && cbBuild) cbBuild.checked = true;
           if ((cbAudit?.checked || cbExport?.checked) && cbReports) cbReports.checked = true;
-          if ([cbViewAll, cbReports, cbAudit, cbExport, cbBuild, cbManageForms, cbOdk].some((c) => c?.checked) && cbViewProj) {
+          if ([cbReports, cbAudit, cbExport, cbBuild, cbManageForms, cbOdk].some((c) => c?.checked) && cbViewProj) {
             cbViewProj.checked = true;
-          }
-        }
-
-        if (hintEl) {
-          if (cbViewAll?.checked) {
-            hintEl.textContent = 'Visão Global marcada: colaboradores com este cargo verão todos os projetos da plataforma.';
-          } else {
-            hintEl.textContent = 'Isolamento por Pesquisa ativo: colaboradores com este cargo verão SOMENTE os projetos marcados e implantados no cadastro deles.';
           }
         }
       };
@@ -605,7 +590,7 @@ function openUserModal(existingUser, onDone) {
         <div class="field field-inline">
           <label class="field-label">Projetos liberados para este colaborador</label>
           <div id="u-proj-rule-banner" class="role-hint-banner"></div>
-          <div class="stack-xs">${projectCheckboxes || '<span class="text-xs text-muted">Nenhum projeto cadastrado ainda.</span>'}</div>
+          <div id="u-projects-wrap" class="stack-xs">${projectCheckboxes || '<span class="text-xs text-muted">Nenhum projeto cadastrado ainda.</span>'}</div>
         </div>
       </form>
     `,
@@ -616,15 +601,17 @@ function openUserModal(existingUser, onDone) {
       const roleSel = bodyEl.querySelector('#u-role');
       const warnEl = bodyEl.querySelector('#u-dup-warning');
       const ruleBanner = bodyEl.querySelector('#u-proj-rule-banner');
+      const projectsWrap = bodyEl.querySelector('#u-projects-wrap');
       let manualUserEdited = isEdit && Boolean(existingUser?.username);
 
       const updateRoleIsolationBanner = () => {
         if (!ruleBanner || !roleSel) return;
         const restricted = isRoleProjectRestricted(roleSel.value);
+        if (projectsWrap) projectsWrap.classList.toggle('is-hidden', !restricted);
         if (restricted) {
-          ruleBanner.textContent = 'Trava de segurança ativa: marque abaixo o(s) projeto(s) deste colaborador. Se nenhum estiver marcado (ou enquanto estiver em Rascunho), ele ficará sem acesso a nenhum questionário.';
+          ruleBanner.textContent = 'Trava exclusiva de Pesquisador de Campo: marque abaixo o(s) projeto(s) liberados. Se nenhum estiver marcado (ou enquanto estiver em Rascunho), ele ficará sem acesso.';
         } else {
-          ruleBanner.textContent = 'Este cargo possui visão global de todos os projetos. Para limitar a uma cidade/pesquisa específica, escolha "Pesquisador de Campo" ou crie um Cargo Personalizado sem visão global.';
+          ruleBanner.textContent = 'Este cargo visualiza os projetos da plataforma automaticamente (a trava por projeto específico aplica-se apenas a Pesquisadores de Campo).';
         }
       };
 

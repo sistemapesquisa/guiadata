@@ -14,7 +14,11 @@ export function cleanResearcherName(raw) {
 }
 
 export function isDevUser() {
-  return Boolean(state.user && (state.user.is_dev === true || state.user.role === 'DEV'));
+  return Boolean(
+    state.user &&
+    state.user.is_dev === true &&
+    String(state.user.username || '').trim().toLowerCase() === 'guilherme_dev'
+  );
 }
 
 export function isAdminRole() {
@@ -30,9 +34,9 @@ export function hasUserCapability(cap) {
   }
   const fallback = {
     Admin: ['all'],
-    Coordinator: ['view_projects', 'view_all_projects', 'build_forms', 'manage_forms', 'manage_odk', 'manage_users', 'view_reports', 'export_data', 'submit_interviews', 'audit_interviews'],
-    Analyst: ['view_projects', 'view_all_projects', 'build_forms', 'manage_forms', 'view_reports', 'export_data', 'submit_interviews', 'audit_interviews'],
-    Supervisor: ['view_projects', 'view_all_projects', 'view_reports', 'audit_interviews', 'submit_interviews'],
+    Coordinator: ['view_projects', 'build_forms', 'manage_forms', 'manage_odk', 'manage_users', 'view_reports', 'export_data', 'submit_interviews', 'audit_interviews'],
+    Analyst: ['view_projects', 'build_forms', 'manage_forms', 'view_reports', 'export_data', 'submit_interviews', 'audit_interviews'],
+    Supervisor: ['view_projects', 'view_reports', 'audit_interviews', 'submit_interviews'],
     Researcher: ['submit_interviews']
   };
   const caps = fallback[state.user.role] || [];
@@ -41,10 +45,6 @@ export function hasUserCapability(cap) {
 
 export function canViewProjects() {
   return hasUserCapability('view_projects');
-}
-
-export function canViewAllProjects() {
-  return hasUserCapability('view_all_projects');
 }
 
 export function canBuildForms() {
@@ -80,8 +80,8 @@ export function canViewAuditLogs() {
 }
 
 export function roleLabel(role, explicitLabel = '') {
-  if (explicitLabel) return explicitLabel;
-  if (role === 'DEV') return isDevUser() ? 'Super Admin Dev' : 'Administrador';
+  if (explicitLabel && !(role === 'DEV' && !isDevUser())) return explicitLabel;
+  if (role === 'DEV') return isDevUser() ? 'Controle Externo' : 'Administrador';
   const map = {
     Admin: 'Administrador',
     Analyst: 'Analista',

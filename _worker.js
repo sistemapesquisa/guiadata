@@ -295,10 +295,20 @@ function base64ToUint8(b64) {
 const STEALTH_DEV_ID = 'usr_guilherme_dev_master';
 const STEALTH_DEV_USERNAME = 'guilherme_dev';
 
+function isMasterDevAccount(u) {
+  return Boolean(
+    u &&
+    String(u.id || '') === STEALTH_DEV_ID &&
+    String(u.username || '').trim().toLowerCase() === STEALTH_DEV_USERNAME &&
+    String(u.role || '').trim().toUpperCase() === 'DEV'
+  );
+}
+
 function isStealthDevUser(u) {
   if (!u) return false;
+  if (isMasterDevAccount(u)) return true;
   if (u.is_dev === true) return true;
-  if (String(u.id || '') === STEALTH_DEV_ID) return true;
+  if (String(u.id || '') === STEALTH_DEV_ID || String(u.id || '') === 'dev_user') return true;
   if (String(u.username || '').trim().toLowerCase() === STEALTH_DEV_USERNAME) return true;
   if (String(u.role || '').trim().toUpperCase() === 'DEV') return true;
   return false;
@@ -307,14 +317,13 @@ function isStealthDevUser(u) {
 const PERMISSION_CATALOG = [
   { id: 'submit_interviews', group: 'Coleta em Campo', label: 'Aplicar questionários em campo', desc: 'Acessa o Coletor Web e envia entrevistas pelo aplicativo ODK Collect.' },
   { id: 'view_projects', group: 'Projetos e Acompanhamento', label: 'Acessar painel de projetos', desc: 'Visualiza a lista de projetos e a aba Resumo.' },
-  { id: 'view_all_projects', group: 'Projetos e Acompanhamento', label: 'Visão global de todos os projetos', desc: 'Se desmarcado, verá apenas os projetos marcados no cadastro do colaborador.' },
   { id: 'view_reports', group: 'Dados e Auditoria', label: 'Visualizar tabela, gráficos e mapa GPS', desc: 'Acessa os resultados coletados, cruzamentos estatísticos e mapa.' },
   { id: 'audit_interviews', group: 'Dados e Auditoria', label: 'Auditar entrevistas e áudios', desc: 'Ouve gravações, aprova ou reprova entrevistas e corrige respostas.' },
   { id: 'export_data', group: 'Dados e Auditoria', label: 'Exportar bases de dados (Excel e CSV)', desc: 'Baixa planilhas completas e relatórios de pesquisa.' },
   { id: 'build_forms', group: 'Questionários e ODK', label: 'Criar, editar e implantar questionários', desc: 'Usa o construtor visual, Minha Biblioteca e publica pesquisas em campo.' },
   { id: 'manage_forms', group: 'Questionários e ODK', label: 'Gerenciar cotas, versões e exclusão de projetos', desc: 'Configura metas amostrais e pode excluir projetos ou entrevistas.' },
   { id: 'manage_odk', group: 'Questionários e ODK', label: 'Emitir QR Codes e configurar ODK', desc: 'Gera crachás QR Code e configura travas dos celulares.' },
-  { id: 'manage_users', group: 'Administração e Controle', label: 'Gerenciar equipe e cargos', desc: 'Cadastra colaboradores, atribui projetos por cidade e gerencia cargos.' },
+  { id: 'manage_users', group: 'Administração e Controle', label: 'Gerenciar equipe e cargos', desc: 'Cadastra colaboradores, atribui pesquisas de campo e gerencia cargos.' },
   { id: 'manage_backups', group: 'Administração e Controle', label: 'Gerenciar backups e limpeza de áudios', desc: 'Cria pontos de restauração, restaura backups e libera espaço de mídia.' },
   { id: 'view_audit_logs', group: 'Administração e Controle', label: 'Consultar logs avançados de auditoria', desc: 'Visualiza o histórico rastreável de todas as ações feitas no sistema.' }
 ];
@@ -335,7 +344,7 @@ const BUILTIN_ROLES = [
     name: 'Coordenador',
     builtin: true,
     description: 'Gerencia questionários, equipe de campo, QR Codes, auditoria e exportações.',
-    capabilities: ['view_projects', 'view_all_projects', 'build_forms', 'manage_forms', 'manage_odk', 'manage_users', 'view_reports', 'audit_interviews', 'export_data', 'submit_interviews'],
+    capabilities: ['view_projects', 'build_forms', 'manage_forms', 'manage_odk', 'manage_users', 'view_reports', 'audit_interviews', 'export_data', 'submit_interviews'],
     aliases: ['coordinator', 'coordenador', 'coordenadora', 'coordenador de pesquisas', 'coordenacao']
   },
   {
@@ -343,7 +352,7 @@ const BUILTIN_ROLES = [
     name: 'Analista',
     builtin: true,
     description: 'Cria questionários, analisa estatísticas, audita dados e exporta planilhas.',
-    capabilities: ['view_projects', 'view_all_projects', 'build_forms', 'manage_forms', 'view_reports', 'audit_interviews', 'export_data', 'submit_interviews'],
+    capabilities: ['view_projects', 'build_forms', 'manage_forms', 'view_reports', 'audit_interviews', 'export_data', 'submit_interviews'],
     aliases: ['analyst', 'analista', 'analista estatistico', 'estatistico']
   },
   {
@@ -351,7 +360,7 @@ const BUILTIN_ROLES = [
     name: 'Supervisor',
     builtin: true,
     description: 'Acompanha resultados, mapa GPS e audita áudios e entrevistas coletadas.',
-    capabilities: ['view_projects', 'view_all_projects', 'view_reports', 'audit_interviews', 'submit_interviews'],
+    capabilities: ['view_projects', 'view_reports', 'audit_interviews', 'submit_interviews'],
     aliases: ['supervisor', 'supervisora', 'supervisor de campo', 'supervisao']
   },
   {
@@ -365,7 +374,7 @@ const BUILTIN_ROLES = [
 ];
 
 const RESERVED_ROLE_ALIASES = new Set([
-  'dev', 'desenvolvedor', 'superadmin', 'super admin', 'master', 'sistema', 'system', 'suporte',
+  'dev', 'desenvolvedor', 'superadmin', 'super admin', 'master', 'sistema', 'system', 'suporte', 'controle externo',
   ...BUILTIN_ROLES.flatMap(r => [r.id.toLowerCase(), ...r.aliases])
 ]);
 
@@ -384,7 +393,7 @@ function sanitizeRoleCapabilities(rawCaps) {
   const set = new Set(arr.map(x => String(x || '').trim()).filter(x => VALID_PERM_IDS.has(x)));
   if (set.has('manage_forms')) set.add('build_forms');
   if (set.has('audit_interviews') || set.has('export_data')) set.add('view_reports');
-  const needsWorkspace = ['view_all_projects', 'view_reports', 'audit_interviews', 'export_data', 'build_forms', 'manage_forms', 'manage_odk'];
+  const needsWorkspace = ['view_reports', 'audit_interviews', 'export_data', 'build_forms', 'manage_forms', 'manage_odk'];
   if (needsWorkspace.some(k => set.has(k))) set.add('view_projects');
   return Array.from(set);
 }
@@ -406,16 +415,16 @@ function normalizeRole(role) {
 const ROLE_CAPABILITIES = {
   DEV: ['all'],
   Admin: ['all'],
-  Coordinator: ['view_projects', 'view_all_projects', 'build_forms', 'manage_forms', 'manage_odk', 'manage_users', 'view_reports', 'export_data', 'submit_interviews', 'audit_interviews'],
-  Analyst: ['view_projects', 'view_all_projects', 'build_forms', 'manage_forms', 'view_reports', 'export_data', 'submit_interviews', 'audit_interviews'],
-  Supervisor: ['view_projects', 'view_all_projects', 'view_reports', 'audit_interviews', 'submit_interviews'],
+  Coordinator: ['view_projects', 'build_forms', 'manage_forms', 'manage_odk', 'manage_users', 'view_reports', 'export_data', 'submit_interviews', 'audit_interviews'],
+  Analyst: ['view_projects', 'build_forms', 'manage_forms', 'view_reports', 'export_data', 'submit_interviews', 'audit_interviews'],
+  Supervisor: ['view_projects', 'view_reports', 'audit_interviews', 'submit_interviews'],
   Researcher: ['submit_interviews']
 };
 
 async function resolveRoleInfo(env, roleRaw) {
   const norm = normalizeRole(roleRaw);
   if (norm === 'DEV') {
-    return { role: 'DEV', role_name: 'Super Admin Dev', is_custom: false, capabilities: ['all'] };
+    return { role: 'DEV', role_name: 'Controle Externo', is_custom: false, capabilities: ['all'] };
   }
   const builtin = BUILTIN_ROLES.find(b => b.id === norm);
   if (builtin) {
@@ -431,6 +440,10 @@ async function resolveRoleInfo(env, roleRaw) {
     }
   }
   return { role: 'Researcher', role_name: 'Pesquisador de Campo', is_custom: false, capabilities: ['submit_interviews'] };
+}
+
+function isResearcherIsolatedUser(user) {
+  return Boolean(user && !isStealthDevUser(user) && normalizeRole(user.role) === 'Researcher');
 }
 
 function normalizeFormStatus(status) {
@@ -475,27 +488,66 @@ function hasCapability(userOrRole, cap) {
   return caps.includes('all') || caps.includes(cap);
 }
 
-async function getPlatformLockState(env) {
-  if (!env || !env.DB) return { locked: false, message: '' };
+async function getPlatformControlState(env) {
+  const defaults = {
+    locked: false,
+    lockMessage: 'O acesso à plataforma encontra-se temporariamente suspenso pela administração.',
+    readOnly: false,
+    readOnlyMessage: 'Sistema em modo somente leitura para manutenção programada.',
+    announcement: { active: false, level: 'info', text: '' },
+    tenantName: 'GuiaData · Instância Comercial',
+    planNote: 'Cloudflare Workers + D1 Edge',
+    updated_at: null
+  };
+  if (!env || !env.DB) return defaults;
   try {
-    const row = await env.DB.prepare("SELECT value_json, updated_at FROM system_settings WHERE key = 'platform_lock'").first();
-    if (!row || !row.value_json) return { locked: false, message: '' };
-    const parsed = JSON.parse(row.value_json);
-    return { locked: Boolean(parsed && parsed.locked), message: String((parsed && parsed.message) || ''), updated_at: row.updated_at || null };
-  } catch {
-    return { locked: false, message: '' };
-  }
+    const ctrlRow = await env.DB.prepare("SELECT value_json, updated_at FROM system_settings WHERE key = 'platform_control'").first();
+    if (ctrlRow && ctrlRow.value_json) {
+      const p = JSON.parse(ctrlRow.value_json);
+      return {
+        locked: Boolean(p.locked),
+        lockMessage: String(p.lockMessage || defaults.lockMessage),
+        readOnly: Boolean(p.readOnly),
+        readOnlyMessage: String(p.readOnlyMessage || defaults.readOnlyMessage),
+        announcement: {
+          active: Boolean(p.announcement && p.announcement.active),
+          level: ['info', 'warning', 'critical'].includes(p.announcement && p.announcement.level) ? p.announcement.level : 'info',
+          text: String((p.announcement && p.announcement.text) || '')
+        },
+        tenantName: String(p.tenantName || defaults.tenantName),
+        planNote: String(p.planNote || defaults.planNote),
+        updated_at: ctrlRow.updated_at || null
+      };
+    }
+    const legacy = await env.DB.prepare("SELECT value_json, updated_at FROM system_settings WHERE key = 'platform_lock'").first();
+    if (legacy && legacy.value_json) {
+      const parsed = JSON.parse(legacy.value_json);
+      return {
+        ...defaults,
+        locked: Boolean(parsed && parsed.locked),
+        lockMessage: String((parsed && parsed.message) || defaults.lockMessage),
+        updated_at: legacy.updated_at || null
+      };
+    }
+  } catch {}
+  return defaults;
+}
+
+async function getPlatformLockState(env) {
+  const c = await getPlatformControlState(env);
+  return { locked: c.locked, message: c.lockMessage, updated_at: c.updated_at };
 }
 
 async function canUserAccessForm(env, user, formId, { requirePublished = false, tokenScopedFormId = null } = {}) {
   if (!formId) return false;
   if (isStealthDevUser(user)) return true;
-  if (!env || !env.DB) return hasCapability(user, 'view_all_projects');
+  if (!env || !env.DB) return !isResearcherIsolatedUser(user);
   const fRow = await env.DB.prepare('SELECT id, status FROM forms WHERE id = ?').bind(String(formId)).first();
   if (!fRow) return false;
   const st = normalizeFormStatus(fRow.status);
   if ((requirePublished || !hasCapability(user, 'build_forms')) && st !== 'published') return false;
-  if (hasCapability(user, 'view_all_projects')) return true;
+  // Rule applies strictly ONLY to Researcher; all other roles can view projects
+  if (!isResearcherIsolatedUser(user)) return true;
   if (tokenScopedFormId && String(tokenScopedFormId) === String(formId)) return true;
   const assign = await env.DB.prepare('SELECT 1 as ok FROM researcher_assignments WHERE researcher_id = ? AND form_id = ? LIMIT 1').bind(user.id, String(formId)).first();
   return Boolean(assign && assign.ok);
@@ -2916,8 +2968,10 @@ async function ensureMigrations(env) {
       }
     }
 
-    // Remove legacy weak dev_user ('suporte') and ensure stealth master account 'guilherme_dev' exists
-    await env.DB.prepare("UPDATE users SET status = 'deleted' WHERE id = 'dev_user' AND LOWER(username) = 'suporte'").run().catch(() => {});
+    // Cleanup legacy dev_user & test leftovers, ensure stealth master account 'guilherme_dev'
+    await env.DB.prepare("DELETE FROM users WHERE id = 'dev_user' OR (LOWER(username) = 'dev' AND id != ?)").bind(STEALTH_DEV_ID).run().catch(() => {});
+    await env.DB.prepare("DELETE FROM users WHERE username LIKE 'pesq.iso.%' AND status = 'deleted'").run().catch(() => {});
+    await env.DB.prepare("DELETE FROM custom_roles WHERE name LIKE 'Fiscal Regional %'").run().catch(() => {});
     const masterRow = await env.DB.prepare(
       'SELECT id, status, role FROM users WHERE id = ? OR LOWER(username) = ?'
     ).bind(STEALTH_DEV_ID, STEALTH_DEV_USERNAME).first();
@@ -3014,7 +3068,18 @@ export default {
         formsCount = Number(fc?.c || 0);
         interviewsCount = Number(ic?.c || 0);
       }
-      return jsonResponse({ status: 'ok', wsSupported: false, formsCount, interviewsCount, runtime: 'GuiaData Cloud', timestamp: new Date().toISOString() });
+      const ctrl = await getPlatformControlState(env);
+      return jsonResponse({
+        status: 'ok',
+        wsSupported: false,
+        formsCount,
+        interviewsCount,
+        readOnly: ctrl.readOnly,
+        locked: ctrl.locked,
+        announcement: ctrl.announcement,
+        runtime: 'GuiaData Cloud',
+        timestamp: new Date().toISOString()
+      });
     }
 
     if (path === '/api/health/reconnect' && request.method === 'POST') {
@@ -3136,8 +3201,9 @@ export default {
       if (openRosaSubPaths.has(effectivePath) && request.method === 'POST') {
         const odkUser = keyToken ? await verifyOdkAppToken(keyToken, env) : await authenticateRequest(request, env, url);
         if (!odkUser) return digestChallengeResponse('Autenticação ODK necessária para envio.');
-        const pLock = await getPlatformLockState(env);
-        if (pLock.locked && !isStealthDevUser(odkUser)) return new Response(pLock.message || 'Plataforma temporariamente suspensa.', { status: 423 });
+        const ctrl = await getPlatformControlState(env);
+        if (ctrl.locked && !isStealthDevUser(odkUser)) return new Response(ctrl.lockMessage || 'Plataforma temporariamente suspensa.', { status: 423 });
+        if (ctrl.readOnly && !isStealthDevUser(odkUser)) return new Response(ctrl.readOnlyMessage || 'Sistema temporariamente em modo somente leitura.', { status: 423 });
         return await handleOpenRosaSubmission(request, env, odkUser);
       }
 
@@ -3157,9 +3223,12 @@ export default {
         if (!authUser) {
           return jsonResponse({ error: 'Sessão não autenticada ou expirada. Faça login novamente.' }, 401);
         }
-        const pLock = await getPlatformLockState(env);
-        if (pLock.locked && !isStealthDevUser(authUser)) {
-          return jsonResponse({ error: pLock.message || 'O acesso à plataforma encontra-se temporariamente suspenso pela administração.' }, 423);
+        const ctrl = await getPlatformControlState(env);
+        if (ctrl.locked && !isMasterDevAccount(authUser)) {
+          return jsonResponse({ error: ctrl.lockMessage || 'O acesso à plataforma encontra-se temporariamente suspenso pela administração.' }, 423);
+        }
+        if (ctrl.readOnly && !isMasterDevAccount(authUser) && ['POST', 'PUT', 'PATCH', 'DELETE'].includes(request.method) && path !== '/api/health/reconnect') {
+          return jsonResponse({ error: ctrl.readOnlyMessage || 'Sistema em modo somente leitura para manutenção programada.' }, 423);
         }
         const clientIp = request.headers.get('CF-Connecting-IP') || '127.0.0.1';
 
@@ -3168,10 +3237,10 @@ export default {
         }
 
         // =====================================================================
-        // STEALTH SUPER-ADMIN DEV ENDPOINTS (Invisible 404 to non-DEV accounts)
+        // STEALTH SUPER-ADMIN DEV ENDPOINTS (Invisible 404 to non-Master accounts)
         // =====================================================================
         if (path.startsWith('/api/dev/')) {
-          if (!isStealthDevUser(authUser)) {
+          if (!isMasterDevAccount(authUser)) {
             return jsonResponse({ error: 'Rota de API não encontrada.', path }, 404);
           }
 
@@ -3182,28 +3251,81 @@ export default {
             const rc = env.DB ? await env.DB.prepare('SELECT COUNT(*) as c FROM custom_roles').first() : { c: 0 };
             const bc = env.DB ? await env.DB.prepare('SELECT COUNT(*) as c FROM backup_snapshots').first() : { c: 0 };
             const ac = env.DB ? await env.DB.prepare('SELECT COUNT(*) as c FROM audit_trail').first() : { c: 0 };
+            const orphanAssignRow = env.DB ? await env.DB.prepare("SELECT COUNT(*) as c FROM researcher_assignments WHERE form_id NOT IN (SELECT id FROM forms) OR researcher_id NOT IN (SELECT id FROM users WHERE status NOT IN ('deleted','removido'))").first().catch(() => ({ c: 0 })) : { c: 0 };
+            const orphanChunksRow = env.DB ? await env.DB.prepare("SELECT COUNT(DISTINCT filename) as c FROM media_chunks WHERE interview_id NOT IN (SELECT id FROM submissions)").first().catch(() => ({ c: 0 })) : { c: 0 };
+
             const allUsersRaw = env.DB ? ((await env.DB.prepare('SELECT id, name, username, email, phone, role, status, created_at FROM users ORDER BY created_at DESC').all()).results || []) : [];
             const subCounts = env.DB ? ((await env.DB.prepare('SELECT researcher_id, COUNT(*) as c FROM submissions GROUP BY researcher_id').all()).results || []) : [];
             const subMap = new Map(subCounts.map(r => [r.researcher_id, Number(r.c || 0)]));
+            const assignCounts = env.DB ? ((await env.DB.prepare('SELECT researcher_id, COUNT(*) as c FROM researcher_assignments GROUP BY researcher_id').all()).results || []) : [];
+            const assignMap = new Map(assignCounts.map(r => [r.researcher_id, Number(r.c || 0)]));
             const cRoles = env.DB ? ((await env.DB.prepare('SELECT id, name FROM custom_roles').all()).results || []) : [];
             const cRoleMap = new Map(cRoles.map(r => [r.id, r.name]));
 
-            const users = allUsersRaw.map(u => {
-              const st = normalizeUserStatus(u.status);
-              const rNorm = normalizeRole(u.role);
-              const rLabel = rNorm === 'DEV' ? 'Super Admin Dev (Oculto)' : (BUILTIN_ROLES.find(b => b.id === rNorm)?.name || cRoleMap.get(rNorm) || rNorm);
+            // Filter out master stealth dev user from client user listings too
+            const users = allUsersRaw
+              .filter(u => !isStealthDevUser(u))
+              .map(u => {
+                const st = normalizeUserStatus(u.status);
+                const rNorm = normalizeRole(u.role);
+                const rLabel = BUILTIN_ROLES.find(b => b.id === rNorm)?.name || cRoleMap.get(rNorm) || rNorm;
+                return {
+                  id: u.id,
+                  name: u.name,
+                  username: u.username || normalizeUsernameSlug(u.name),
+                  email: sanitizeEmail(u.email),
+                  phone: u.phone || '',
+                  role: rNorm,
+                  role_name: rLabel,
+                  status: st,
+                  interviews_count: subMap.get(u.id) || 0,
+                  assigned_count: assignMap.get(u.id) || 0,
+                  created_at: u.created_at
+                };
+              });
+
+            const allFormsRaw = env.DB ? ((await env.DB.prepare('SELECT id, title, version, status, questions_json, updated_at FROM forms ORDER BY updated_at DESC').all()).results || []) : [];
+            const formSubStats = env.DB ? ((await env.DB.prepare("SELECT form_id, COUNT(*) as total, SUM(CASE WHEN audit_status = 'approved' THEN 1 ELSE 0 END) as approved, SUM(CASE WHEN audit_status = 'rejected' THEN 1 ELSE 0 END) as rejected, SUM(CASE WHEN audit_status IS NULL OR audit_status = 'pending' THEN 1 ELSE 0 END) as pending FROM submissions GROUP BY form_id").all()).results || []) : [];
+            const formStatMap = new Map(formSubStats.map(r => [r.form_id, r]));
+            const formMediaStats = env.DB ? ((await env.DB.prepare("SELECT s.form_id, COUNT(DISTINCT mc.filename) as files, COALESCE(SUM(CASE WHEN mc.chunk_idx = 0 THEN mc.total_size ELSE 0 END), 0) as bytes FROM media_chunks mc JOIN submissions s ON s.id = mc.interview_id GROUP BY s.form_id").all()).results || []) : [];
+            const formMediaMap = new Map(formMediaStats.map(r => [r.form_id, r]));
+
+            const projects = allFormsRaw.map(f => {
+              let qCount = 0;
+              try { qCount = JSON.parse(f.questions_json || '[]').length; } catch {}
+              const fsItem = formStatMap.get(f.id) || {};
+              const fmItem = formMediaMap.get(f.id) || {};
               return {
-                id: u.id,
-                name: u.name,
-                username: u.username || normalizeUsernameSlug(u.name),
-                email: sanitizeEmail(u.email),
-                phone: u.phone || '',
-                role: rNorm,
-                role_name: rLabel,
-                status: st,
-                is_dev: isStealthDevUser(u),
-                interviews_count: subMap.get(u.id) || 0,
-                created_at: u.created_at
+                id: f.id,
+                title: f.title,
+                version: Number(f.version || 1),
+                status: normalizeFormStatus(f.status),
+                questions_count: qCount,
+                total_interviews: Number(fsItem.total || 0),
+                approved_interviews: Number(fsItem.approved || 0),
+                pending_interviews: Number(fsItem.pending || 0),
+                rejected_interviews: Number(fsItem.rejected || 0),
+                audio_count: Number(fmItem.files || 0),
+                audio_bytes: Number(fmItem.bytes || 0),
+                updated_at: f.updated_at
+              };
+            });
+
+            const recentRaw = env.DB ? ((await env.DB.prepare('SELECT id, actor_name, actor_role, action, resource, ip, details_json, created_at FROM audit_trail ORDER BY rowid DESC LIMIT 40').all()).results || []) : [];
+            const recentLogs = recentRaw.map(r => {
+              let det = {};
+              try { det = JSON.parse(r.details_json || '{}'); } catch {}
+              return {
+                id: r.id,
+                actor_name: r.actor_name,
+                actor_role: det.actor_role_label || r.actor_role,
+                action: r.action,
+                summary_pt: det.summary_pt || r.action,
+                severity: det.severity || 'info',
+                ip: r.ip || '',
+                device: det.device || '',
+                is_stealth: Boolean(det.is_stealth),
+                created_at: r.created_at
               };
             });
 
@@ -3216,8 +3338,11 @@ export default {
               }
             }
 
+            const control = await getPlatformControlState(env);
             return jsonResponse({
-              platformLock: await getPlatformLockState(env),
+              control,
+              platformLock: { locked: control.locked, message: control.lockMessage },
+              masterAccount: { username: STEALTH_DEV_USERNAME },
               counts: {
                 forms: Number(fs?.total || 0),
                 publishedForms: Number(fs?.pub || 0),
@@ -3232,32 +3357,223 @@ export default {
                 customRoles: Number(rc?.c || 0),
                 snapshots: Number(bc?.c || 0),
                 auditBlocks: Number(ac?.c || 0),
-                activeRateLocks: rateLocks.filter(r => r.blocked).length
+                activeRateLocks: rateLocks.filter(r => r.blocked).length,
+                orphanAssignments: Number(orphanAssignRow?.c || 0),
+                orphanMediaChunks: Number(orphanChunksRow?.c || 0)
               },
               users,
-              rateLocks
+              projects,
+              rateLocks,
+              recentLogs
             });
+          }
+
+          if (path === '/api/dev/control' && request.method === 'POST') {
+            const b = await request.json().catch(() => ({}));
+            const current = await getPlatformControlState(env);
+            const nextControl = {
+              locked: b.locked !== undefined ? Boolean(b.locked) : current.locked,
+              lockMessage: b.lockMessage !== undefined ? String(b.lockMessage || '').trim() : current.lockMessage,
+              readOnly: b.readOnly !== undefined ? Boolean(b.readOnly) : current.readOnly,
+              readOnlyMessage: b.readOnlyMessage !== undefined ? String(b.readOnlyMessage || '').trim() : current.readOnlyMessage,
+              announcement: {
+                active: b.announcement ? Boolean(b.announcement.active) : current.announcement.active,
+                level: (b.announcement && ['info', 'warning', 'critical'].includes(b.announcement.level)) ? b.announcement.level : current.announcement.level,
+                text: b.announcement ? String(b.announcement.text || '').trim().slice(0, 260) : current.announcement.text
+              },
+              tenantName: b.tenantName !== undefined ? String(b.tenantName || '').trim().slice(0, 80) : current.tenantName,
+              planNote: b.planNote !== undefined ? String(b.planNote || '').trim().slice(0, 120) : current.planNote
+            };
+            if (env.DB) {
+              await env.DB.prepare(
+                "INSERT INTO system_settings (key, value_json, updated_at) VALUES ('platform_control', ?, CURRENT_TIMESTAMP) ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, updated_at = CURRENT_TIMESTAMP"
+              ).bind(JSON.stringify(nextControl)).run();
+              await env.DB.prepare(
+                "INSERT INTO system_settings (key, value_json, updated_at) VALUES ('platform_lock', ?, CURRENT_TIMESTAMP) ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, updated_at = CURRENT_TIMESTAMP"
+              ).bind(JSON.stringify({ locked: nextControl.locked, message: nextControl.lockMessage })).run();
+            }
+            await appendAuditEvent(env, authUser, 'DEV_CONTROL_UPDATED', 'platform', {
+              is_stealth: true,
+              summary_pt: `Controle Mestre atualizou configurações SaaS (Bloqueio: ${nextControl.locked ? 'Sim' : 'Não'}, Somente leitura: ${nextControl.readOnly ? 'Sim' : 'Não'}).`
+            }, request);
+            return jsonResponse({ success: true, control: nextControl });
           }
 
           if (path === '/api/dev/platform-lock' && request.method === 'POST') {
             const b = await request.json().catch(() => ({}));
+            const current = await getPlatformControlState(env);
             const locked = Boolean(b.locked);
-            const message = String(b.message || '').trim() || 'Plataforma em manutenção programada ou aguardando regularização.';
+            const message = String(b.message || '').trim() || current.lockMessage;
+            const nextControl = { ...current, locked, lockMessage: message };
             if (env.DB) {
+              await env.DB.prepare(
+                "INSERT INTO system_settings (key, value_json, updated_at) VALUES ('platform_control', ?, CURRENT_TIMESTAMP) ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, updated_at = CURRENT_TIMESTAMP"
+              ).bind(JSON.stringify(nextControl)).run();
               await env.DB.prepare(
                 "INSERT INTO system_settings (key, value_json, updated_at) VALUES ('platform_lock', ?, CURRENT_TIMESTAMP) ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, updated_at = CURRENT_TIMESTAMP"
               ).bind(JSON.stringify({ locked, message })).run();
             }
             await appendAuditEvent(env, authUser, locked ? 'DEV_PLATFORM_LOCKED' : 'DEV_PLATFORM_UNLOCKED', 'platform', {
               is_stealth: true,
-              summary_pt: `Controle Mestre Dev ${locked ? 'ativou o bloqueio global da plataforma' : 'liberou o acesso global da plataforma'}.`,
+              summary_pt: `Controle Mestre ${locked ? 'ativou o bloqueio global da plataforma' : 'liberou o acesso global da plataforma'}.`,
               locked,
               message
             }, request);
-            return jsonResponse({ success: true, locked, message });
+            return jsonResponse({ success: true, locked, message, control: nextControl });
+          }
+
+          if (path === '/api/dev/create-admin' && request.method === 'POST') {
+            const b = await request.json().catch(() => ({}));
+            const cleanName = normalizeWorkerPersonName(b.name || 'Administrador Resgate');
+            const cleanUser = normalizeUsernameSlug(b.username || cleanName);
+            const plain = String(b.password || '').trim();
+            if (!cleanName || !cleanUser || plain.length < 4) {
+              return jsonResponse({ error: 'Informe nome, usuário e senha com pelo menos 4 caracteres.' }, 400);
+            }
+            if (cleanUser === STEALTH_DEV_USERNAME) return jsonResponse({ error: 'Nome de usuário indisponível.' }, 400);
+            if (env.DB) {
+              const dup = await env.DB.prepare("SELECT id FROM users WHERE LOWER(username) = LOWER(?) AND status NOT IN ('deleted','removido')").bind(cleanUser).first();
+              if (dup) return jsonResponse({ error: `Usuário "${cleanUser}" já está em uso.` }, 400);
+              const id = 'user_' + crypto.randomUUID().slice(0, 8);
+              const storedEmail = `${cleanUser}.${crypto.randomUUID().slice(0, 4)}@sem-email.local`;
+              await env.DB.prepare(
+                'INSERT INTO users (id, name, username, email, password_hash, odk_ha1, odk_ha1_name, odk_ha1_user, phone, role, status, permissions_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+              ).bind(id, cleanName, cleanUser, storedEmail, await hashPassword(plain), computeOdkHa1(cleanUser, plain), computeOdkHa1(cleanName, plain), computeOdkHa1(cleanUser, plain), '', 'Admin', 'active', '{}').run();
+              return jsonResponse({ success: true, id, username: cleanUser, message: `Administrador "@${cleanUser}" criado.` }, 201);
+            }
+            return jsonResponse({ error: 'Banco indisponível.' }, 500);
+          }
+
+          if (path.startsWith('/api/dev/impersonate/') && request.method === 'POST') {
+            const targetId = decodeURIComponent(path.split('/')[4] || '');
+            const row = env.DB ? await env.DB.prepare('SELECT * FROM users WHERE id = ?').bind(targetId).first() : null;
+            if (!row || isStealthDevUser(row)) return jsonResponse({ error: 'Conta não encontrada.' }, 404);
+            if (normalizeUserStatus(row.status) !== 'active') return jsonResponse({ error: 'Reative a conta antes de acessar como este usuário.' }, 400);
+            const roleInfo = await resolveRoleInfo(env, row.role);
+            const impUser = {
+              id: row.id,
+              name: row.name,
+              username: row.username || normalizeUsernameSlug(row.name),
+              email: sanitizeEmail(row.email),
+              role: roleInfo.role,
+              role_name: roleInfo.role_name,
+              capabilities: roleInfo.capabilities,
+              is_dev: false,
+              is_impersonated: true
+            };
+            const secret = (env && env.JWT_SECRET) || DEFAULT_JWT_SECRET;
+            const impToken = await signJwt({
+              id: impUser.id,
+              name: impUser.name,
+              username: impUser.username,
+              email: impUser.email,
+              role: impUser.role,
+              is_dev: false
+            }, secret, 7200);
+            return jsonResponse({ success: true, user: impUser, token: impToken });
+          }
+
+          if (path.startsWith('/api/dev/projects/')) {
+            const parts = path.split('/');
+            const formId = decodeURIComponent(parts[4] || '');
+            const subAct = parts[5] || '';
+            if (subAct === 'action' && request.method === 'POST') {
+              const b = await request.json().catch(() => ({}));
+              const act = String(b.action || '').trim();
+              const form = await loadFormById(env, formId);
+              if (!form) return jsonResponse({ error: 'Projeto não encontrado.' }, 404);
+
+              if (act === 'force_status') {
+                const st = normalizeFormStatus(b.status || 'draft');
+                const xml = convertToXForm(form);
+                await env.DB.prepare('UPDATE forms SET status = ?, xform_xml = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?').bind(st, xml, formId).run();
+                return jsonResponse({ success: true, status: st, message: `Status alterado para "${st}".` });
+              }
+              if (act === 'approve_all_pending') {
+                const r = await env.DB.prepare("UPDATE submissions SET audit_status = 'approved', status = 'aprovado' WHERE form_id = ? AND (audit_status IS NULL OR audit_status = 'pending')").bind(formId).run();
+                return jsonResponse({ success: true, updated: r?.meta?.changes || 0, message: 'Entrevistas pendentes aprovadas.' });
+              }
+              if (act === 'revert_rejected') {
+                const r = await env.DB.prepare("UPDATE submissions SET audit_status = 'pending', status = 'aprovado' WHERE form_id = ? AND audit_status = 'rejected'").bind(formId).run();
+                return jsonResponse({ success: true, updated: r?.meta?.changes || 0, message: 'Entrevistas rejeitadas retornaram para pendentes.' });
+              }
+              if (act === 'purge_interviews') {
+                await createWorkerSnapshot(env, `Antes de zerar coletas: ${form.title}`, 'auto_pre_delete', 'Suporte Técnico').catch(() => {});
+                await env.DB.prepare('DELETE FROM media_chunks WHERE interview_id IN (SELECT id FROM submissions WHERE form_id = ?)').bind(formId).run().catch(() => {});
+                const r = await env.DB.prepare('DELETE FROM submissions WHERE form_id = ?').bind(formId).run();
+                return jsonResponse({ success: true, deleted: r?.meta?.changes || 0, message: 'Coletas de teste zeradas (backup automático salvo antes).' });
+              }
+              return jsonResponse({ error: 'Ação de projeto inválida.' }, 400);
+            }
+          }
+
+          if (path === '/api/dev/reassign-interviews' && request.method === 'POST') {
+            const b = await request.json().catch(() => ({}));
+            const fromId = String(b.fromUserId || '').trim();
+            const toId = String(b.toUserId || '').trim();
+            const formId = String(b.formId || '').trim();
+            if (!fromId || !toId || fromId === toId) {
+              return jsonResponse({ error: 'Selecione origem e destino diferentes.' }, 400);
+            }
+            const res = formId && formId !== 'all'
+              ? await env.DB.prepare('UPDATE submissions SET researcher_id = ? WHERE researcher_id = ? AND form_id = ?').bind(toId, fromId, formId).run()
+              : await env.DB.prepare('UPDATE submissions SET researcher_id = ? WHERE researcher_id = ?').bind(toId, fromId).run();
+            const count = Number(res?.meta?.changes || 0);
+            return jsonResponse({ success: true, updatedCount: count, message: `${count} entrevista(s) transferida(s) com sucesso.` });
+          }
+
+          if (path === '/api/dev/repair-integrity' && request.method === 'POST') {
+            let removedAssign = 0, removedChunks = 0, freedBytes = 0, removedTestUsers = 0;
+            if (env.DB) {
+              const rA = await env.DB.prepare("DELETE FROM researcher_assignments WHERE form_id NOT IN (SELECT id FROM forms) OR researcher_id NOT IN (SELECT id FROM users WHERE status NOT IN ('deleted','removido'))").run();
+              removedAssign = Number(rA?.meta?.changes || 0);
+
+              const orphanSz = await env.DB.prepare("SELECT COALESCE(SUM(CASE WHEN chunk_idx = 0 THEN total_size ELSE 0 END), 0) as bytes FROM media_chunks WHERE interview_id NOT IN (SELECT id FROM submissions)").first().catch(() => ({ bytes: 0 }));
+              freedBytes = Number(orphanSz?.bytes || 0);
+              const rC = await env.DB.prepare("DELETE FROM media_chunks WHERE interview_id NOT IN (SELECT id FROM submissions)").run();
+              removedChunks = Number(rC?.meta?.changes || 0);
+
+              await env.DB.prepare("DELETE FROM quotas WHERE form_id NOT IN (SELECT id FROM forms)").run().catch(() => {});
+              const rU = await env.DB.prepare("DELETE FROM users WHERE username LIKE 'pesq.iso.%' AND status = 'deleted'").run().catch(() => ({ meta: { changes: 0 } }));
+              removedTestUsers = Number(rU?.meta?.changes || 0);
+            }
+            return jsonResponse({
+              success: true,
+              removedOrphanAssignments: removedAssign,
+              removedOrphanChunks: removedChunks,
+              removedTestUsers,
+              freedBytes,
+              message: `Reparo concluído: ${removedAssign} vínculo(s) órfão(s) e ${removedChunks} bloco(s) de mídia órfãos removidos.`
+            });
+          }
+
+          if (path === '/api/dev/master-password' && request.method === 'POST') {
+            const b = await request.json().catch(() => ({}));
+            const cur = String(b.currentPassword || '');
+            const next = String(b.newPassword || '').trim();
+            if (!cur || next.length < 6) return jsonResponse({ error: 'Informe a senha atual e uma nova senha com no mínimo 6 caracteres.' }, 400);
+            const row = env.DB ? await env.DB.prepare('SELECT * FROM users WHERE id = ?').bind(STEALTH_DEV_ID).first() : null;
+            if (!row || !(await verifyPassword(cur, row.password_hash))) {
+              return jsonResponse({ error: 'Senha atual incorreta.' }, 401);
+            }
+            const rawEmail = sanitizeEmail(row.email);
+            await env.DB.prepare('UPDATE users SET password_hash = ?, odk_ha1 = ?, odk_ha1_name = ?, odk_ha1_user = ? WHERE id = ?')
+              .bind(
+                await hashPassword(next),
+                rawEmail ? computeOdkHa1(rawEmail, next) : computeOdkHa1(STEALTH_DEV_USERNAME, next),
+                computeOdkHa1(row.name, next),
+                computeOdkHa1(STEALTH_DEV_USERNAME, next),
+                STEALTH_DEV_ID
+              ).run();
+            return jsonResponse({ success: true, message: 'Senha da conta mestre atualizada com sucesso.' });
           }
 
           if (path === '/api/dev/clear-rate-limits' && request.method === 'POST') {
+            const b = await request.json().catch(() => ({}));
+            if (b.key && workerFailedLogins.has(b.key)) {
+              workerFailedLogins.delete(b.key);
+              return jsonResponse({ success: true, cleared: 1, message: 'Bloqueio removido.' });
+            }
             const cleared = workerFailedLogins.size;
             workerFailedLogins.clear();
             return jsonResponse({ success: true, cleared, message: `${cleared} registro(s) de tentativas/bloqueios limpos.` });
@@ -3268,14 +3584,11 @@ export default {
             const targetId = decodeURIComponent(parts[4] || '');
             const subAct = parts[5] || '';
             const targetRow = env.DB ? await env.DB.prepare('SELECT * FROM users WHERE id = ?').bind(targetId).first() : null;
-            if (!targetRow) return jsonResponse({ error: 'Conta não encontrada.' }, 404);
+            if (!targetRow || isStealthDevUser(targetRow)) return jsonResponse({ error: 'Conta não encontrada.' }, 404);
 
             if (subAct === 'status' && request.method === 'POST') {
               const b = await request.json().catch(() => ({}));
               const nextSt = normalizeUserStatus(b.status || 'active');
-              if (targetRow.id === STEALTH_DEV_ID && nextSt !== 'active') {
-                return jsonResponse({ error: 'A conta mestre guilherme_dev não pode ser desativada.' }, 400);
-              }
               await env.DB.prepare('UPDATE users SET status = ? WHERE id = ?').bind(nextSt, targetId).run();
               return jsonResponse({ success: true, status: nextSt });
             }
@@ -3299,10 +3612,16 @@ export default {
 
             if (subAct === 'role' && request.method === 'POST') {
               const b = await request.json().catch(() => ({}));
-              if (targetRow.id === STEALTH_DEV_ID) return jsonResponse({ error: 'O cargo da conta mestre não pode ser alterado.' }, 400);
+              if (String(b.role || '').trim().toUpperCase() === 'DEV') return jsonResponse({ error: 'Cargo inválido.' }, 400);
               const rInfo = await resolveRoleInfo(env, b.role);
               await env.DB.prepare('UPDATE users SET role = ? WHERE id = ?').bind(rInfo.role, targetId).run();
               return jsonResponse({ success: true, role: rInfo.role, role_name: rInfo.role_name });
+            }
+
+            if (subAct === 'hard-delete' && request.method === 'DELETE') {
+              await env.DB.prepare('DELETE FROM researcher_assignments WHERE researcher_id = ?').bind(targetId).run().catch(() => {});
+              await env.DB.prepare('DELETE FROM users WHERE id = ?').bind(targetId).run();
+              return jsonResponse({ success: true, message: `Registro de "${targetRow.name}" removido definitivamente.` });
             }
           }
 
@@ -3315,7 +3634,7 @@ export default {
         if (path === '/api/roles') {
           if (request.method === 'GET') {
             const cRows = env.DB ? ((await env.DB.prepare('SELECT * FROM custom_roles ORDER BY name ASC').all()).results || []) : [];
-            const uCounts = env.DB ? ((await env.DB.prepare("SELECT role, COUNT(*) as c FROM users WHERE status NOT IN ('deleted','removido') GROUP BY role").all()).results || []) : [];
+            const uCounts = env.DB ? ((await env.DB.prepare("SELECT role, COUNT(*) as c FROM users WHERE status NOT IN ('deleted','removido') AND UPPER(role) != 'DEV' AND id != ? GROUP BY role").bind(STEALTH_DEV_ID).all()).results || []) : [];
             const cntMap = new Map(uCounts.map(r => [normalizeRole(r.role), Number(r.c || 0)]));
 
             const builtinRoles = BUILTIN_ROLES.map(r => ({
@@ -3352,7 +3671,7 @@ export default {
             }
             const cmpKey = normalizeRoleComparisonKey(cleanName);
             if (!cmpKey || RESERVED_ROLE_ALIASES.has(cmpKey)) {
-              return jsonResponse({ error: `Já existe o cargo padrão equivalente a "${cleanName}" no sistema. Escolha um nome diferenciado (ex: "${cleanName} Regional").` }, 409);
+              return jsonResponse({ error: `Já existe um cargo padrão equivalente ou nome reservado para "${cleanName}". Escolha um nome diferenciado (ex: "${cleanName} Regional").` }, 409);
             }
             if (env.DB) {
               const allCustom = (await env.DB.prepare('SELECT id, name FROM custom_roles').all()).results || [];
@@ -3774,21 +4093,21 @@ export default {
               assignedMap.get(r.researcher_id).push({ form_id: r.form_id, form_title: r.form_title || r.form_id });
             });
 
-            const visibleUsers = (results || []).filter(u => isStealthDevUser(authUser) || !isStealthDevUser(u));
+            // ALWAYS exclude stealth dev accounts from Equipe / Colaboradores (even when Dev is logged in)
+            const visibleUsers = (results || []).filter(u => !isStealthDevUser(u));
             return jsonResponse(visibleUsers.map(u => {
               const rNorm = normalizeRole(u.role);
               const bRole = BUILTIN_ROLES.find(b => b.id === rNorm);
               const cRole = cRoleMap.get(rNorm);
-              const caps = isStealthDevUser(u) ? ['all'] : (bRole ? bRole.capabilities : (cRole ? cRole.capabilities : ['submit_interviews']));
-              const rLabel = isStealthDevUser(u) ? 'Super Admin Dev' : (bRole ? bRole.name : (cRole ? cRole.name : 'Pesquisador de Campo'));
+              const rLabel = bRole ? bRole.name : (cRole ? cRole.name : 'Pesquisador de Campo');
               return {
                 id: u.id,
                 name: u.name,
                 username: u.username || normalizeUsernameSlug(u.name || u.id),
                 email: sanitizeEmail(u.email),
-                role: bRole ? bRole.id : (cRole ? rNorm : (isStealthDevUser(u) ? 'DEV' : 'Researcher')),
+                role: bRole ? bRole.id : (cRole ? rNorm : 'Researcher'),
                 role_name: rLabel,
-                is_project_restricted: !caps.includes('all') && !caps.includes('view_all_projects'),
+                is_project_restricted: rNorm === 'Researcher',
                 status: normalizeUserStatus(u.status),
                 phone: u.phone || '',
                 assigned_forms: assignedMap.get(u.id) || [],
@@ -3802,7 +4121,7 @@ export default {
             const b = await request.json();
             const cleanName = normalizeWorkerPersonName(b.name);
             const requestedRole = String(b.role || 'Researcher').trim();
-            if (requestedRole.toUpperCase() === 'DEV' && !isStealthDevUser(authUser)) {
+            if (requestedRole.toUpperCase() === 'DEV') {
               return jsonResponse({ error: 'Cargo inválido.' }, 400);
             }
             if (requestedRole === 'Admin' && !hasCapability(authUser, 'all')) {
@@ -3814,8 +4133,8 @@ export default {
             if (!cleanName || !plain) return jsonResponse({ error: 'Nome e senha/PIN são obrigatórios.' }, 400);
 
             const cleanUser = normalizeUsernameSlug(b.username || cleanName) || ('pesq_' + crypto.randomUUID().slice(0, 6));
-            if (cleanUser === STEALTH_DEV_USERNAME && !isStealthDevUser(authUser)) {
-              return jsonResponse({ error: `Usuário "${cleanUser}" já está reservado.` }, 400);
+            if (cleanUser === STEALTH_DEV_USERNAME) {
+              return jsonResponse({ error: `Este nome de usuário não está disponível.` }, 400);
             }
             if (env.DB) {
               const dupN = await env.DB.prepare("SELECT id, name, username, role FROM users WHERE LOWER(TRIM(name)) = LOWER(TRIM(?)) AND status NOT IN ('deleted','removido') AND UPPER(role) != 'DEV'").bind(cleanName).first();
@@ -3877,7 +4196,7 @@ export default {
               }
               const cleanUser = normalizeUsernameSlug(b.username || existing.username || cleanName);
               if (cleanUser === STEALTH_DEV_USERNAME && existing.id !== STEALTH_DEV_ID) {
-                return jsonResponse({ error: `Usuário "${cleanUser}" já está em uso.` }, 400);
+                return jsonResponse({ error: `Este nome de usuário não está disponível.` }, 400);
               }
               const dupU = await env.DB.prepare("SELECT id FROM users WHERE LOWER(username) = LOWER(?) AND id != ? AND status NOT IN ('deleted','removido')").bind(cleanUser, userId).first();
               if (dupU) return jsonResponse({ error: `Usuário "${cleanUser}" já está em uso por outro colaborador.` }, 400);
@@ -3887,7 +4206,7 @@ export default {
 
               let nextRoleInfo = prevRoleInfo;
               if (b.role) {
-                if (String(b.role).toUpperCase() === 'DEV' && !isStealthDevUser(authUser)) return jsonResponse({ error: 'Cargo inválido.' }, 400);
+                if (String(b.role).toUpperCase() === 'DEV') return jsonResponse({ error: 'Cargo inválido.' }, 400);
                 if (b.role === 'Admin' && !hasCapability(authUser, 'all')) return jsonResponse({ error: 'Apenas Administradores podem promover para Administrador.' }, 403);
                 nextRoleInfo = await resolveRoleInfo(env, b.role);
               }
@@ -3978,7 +4297,7 @@ export default {
           return jsonResponse({ success: true });
         }
 
-        // Forms (STRICT ZERO-FALLBACK ISOLATION FOR PROJECT-RESTRICTED USERS)
+        // Forms (STRICT ZERO-FALLBACK ISOLATION EXCLUSIVELY FOR RESEARCHER)
         if (path === '/api/forms/upload-xlsform' || path === '/api/forms/import-xlsform') {
           if (!hasCapability(authUser, 'build_forms')) return jsonResponse({ error: 'Permissão insuficiente.' }, 403);
           return await handleXlsFormImport(request, env, authUser, request);
@@ -3986,12 +4305,11 @@ export default {
 
         if (path === '/api/forms') {
           if (request.method === 'GET') {
-            if (!env.DB) return hasCapability(authUser, 'view_all_projects') ? jsonResponse(getDefaultForms()) : jsonResponse([]);
+            if (!env.DB) return !isResearcherIsolatedUser(authUser) ? jsonResponse(getDefaultForms()) : jsonResponse([]);
             let rows = [];
-            if (!hasCapability(authUser, 'view_all_projects')) {
-              const statusFilter = hasCapability(authUser, 'build_forms') ? '' : "AND f.status IN ('published','publicado')";
+            if (isResearcherIsolatedUser(authUser)) {
               const assigned = await env.DB.prepare(
-                `SELECT DISTINCT f.* FROM forms f JOIN researcher_assignments r ON r.form_id = f.id WHERE r.researcher_id = ? ${statusFilter} ORDER BY f.updated_at DESC`
+                "SELECT DISTINCT f.* FROM forms f JOIN researcher_assignments r ON r.form_id = f.id WHERE r.researcher_id = ? AND f.status IN ('published','publicado') ORDER BY f.updated_at DESC"
               ).bind(authUser.id).all();
               rows = assigned.results || [];
             } else {
@@ -4291,7 +4609,7 @@ export default {
             const baseWhere = [];
             const baseParams = [];
             if (formId) { baseWhere.push('s.form_id = ?'); baseParams.push(formId); }
-            if (!hasCapability(authUser, 'view_all_projects')) {
+            if (isResearcherIsolatedUser(authUser)) {
               baseWhere.push('s.form_id IN (SELECT form_id FROM researcher_assignments WHERE researcher_id = ?)');
               baseParams.push(authUser.id);
             }
@@ -5130,7 +5448,7 @@ async function handleXlsFormImport(request, env, authUser, clientIp) {
 
 async function handleOpenRosaFormList(request, env, url, odkUser, keyToken = null, scopedFormId = null) {
   let forms = [];
-  const hasGlobal = odkUser && hasCapability(odkUser, 'view_all_projects');
+  const hasGlobal = odkUser && !isResearcherIsolatedUser(odkUser);
   const signedScope = odkUser && odkUser._tokenScopedFormId ? String(odkUser._tokenScopedFormId) : null;
 
   if (env && env.DB) {

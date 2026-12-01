@@ -1,4 +1,4 @@
-const CACHE_NAME = 'guiadata-v11.4.0';
+const CACHE_NAME = 'guiadata-v11.5.0';
 const PRECACHE_ASSETS = [
   '/',
   '/index.html',

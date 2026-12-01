@@ -11,6 +11,35 @@ import {
   showToast
 } from '../core/ui.js';
 
+const DEV_RETURN_KEY = 'gd_dev_return';
+
+export function startImpersonationSession(targetUser, targetToken) {
+  const curToken = getAuthToken();
+  if (curToken && state.user && !sessionStorage.getItem(DEV_RETURN_KEY)) {
+    sessionStorage.setItem(DEV_RETURN_KEY, JSON.stringify({ user: state.user, token: curToken }));
+  }
+  setAuthSession(targetUser, targetToken);
+}
+
+export function getDevReturnSession() {
+  try {
+    const raw = sessionStorage.getItem(DEV_RETURN_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function stopImpersonationSession() {
+  const saved = getDevReturnSession();
+  sessionStorage.removeItem(DEV_RETURN_KEY);
+  if (saved && saved.user && saved.token) {
+    setAuthSession(saved.user, saved.token);
+    return true;
+  }
+  return false;
+}
+
 export function updateSidebarPermissions() {
   const nameEl = document.getElementById('sidebar-user-name');
   const roleEl = document.getElementById('sidebar-user-role');
@@ -43,6 +72,16 @@ export function updateSidebarPermissions() {
   if (navDev) navDev.classList.toggle('is-hidden', !isDevUser());
   if (newBtn) newBtn.classList.toggle('is-hidden', !canBuildForms());
   if (statusPanel && !canViewProjects()) statusPanel.classList.add('is-hidden');
+
+  // Sync mobile bottom navigation bar
+  const mbProjects = document.querySelector('.mobile-nav-btn[data-view="projects"]');
+  const mbCol = document.querySelector('.mobile-nav-btn[data-view="collector"]');
+  const mbTeam = document.querySelector('.mobile-nav-btn[data-view="team"]');
+  const mbAudit = document.querySelector('.mobile-nav-btn[data-view="audit"]');
+  if (mbProjects) mbProjects.classList.toggle('is-hidden', !canViewProjects());
+  if (mbCol) mbCol.classList.toggle('is-hidden', !hasUserCapability('submit_interviews'));
+  if (mbTeam) mbTeam.classList.toggle('is-hidden', !canManageTeam());
+  if (mbAudit) mbAudit.classList.toggle('is-hidden', !canViewAuditLogs());
 }
 
 export function showLoginScreen() {
@@ -79,6 +118,7 @@ export function logout() {
   if (getAuthToken()) {
     apiFetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
   }
+  sessionStorage.removeItem(DEV_RETURN_KEY);
   setAuthSession(null, null);
   state.forms = [];
   state.users = [];
@@ -88,6 +128,7 @@ export function logout() {
   state.collectorFormId = null;
   state.activeProjectId = null;
   state.interviewsItems = [];
+  document.getElementById('dev-impersonate-bar')?.classList.add('is-hidden');
   showLoginScreen();
 }
 

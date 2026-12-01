@@ -10,7 +10,9 @@
 
 html {
   font-size: 14px;
-  scroll-behavior: smooth;
+  scroll-padding-top: 64px;
+  scroll-padding-bottom: 76px;
+  overflow-x: clip;
 }
 
 body {
@@ -18,8 +20,11 @@ body {
   background: var(--bg-app);
   color: var(--text-primary);
   min-height: 100vh;
+  min-height: 100dvh;
+  overflow-x: clip;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
 }
 
 button, input, select, textarea {
@@ -569,6 +574,57 @@ a {
   z-index: 1140;
 }
 
+.mobile-bottom-nav {
+  display: none;
+}
+
+.impersonate-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 8px 14px;
+  margin-bottom: 14px;
+  border-radius: var(--radius-md);
+  background: var(--warn-bg);
+  border: 1px solid var(--warn-border);
+  color: var(--warn-fg);
+  font-size: 12.5px;
+}
+
+.app-shell.is-workspace-rail .impersonate-bar,
+.app-shell.is-workspace-rail .announcement-bar {
+  margin: 10px 16px 0;
+}
+
+.announcement-bar {
+  padding: 9px 14px;
+  margin-bottom: 14px;
+  border-radius: var(--radius-md);
+  font-size: 12.5px;
+  font-weight: 500;
+  border: 1px solid var(--border);
+}
+
+.announcement-bar.is-info {
+  background: var(--accent-tint);
+  border-color: var(--accent-soft);
+  color: var(--accent);
+}
+
+.announcement-bar.is-warning {
+  background: var(--warn-bg);
+  border-color: var(--warn-border);
+  color: var(--warn-fg);
+}
+
+.announcement-bar.is-critical {
+  background: var(--err-bg);
+  border-color: var(--err-border);
+  color: var(--err-fg);
+}
+
 @media (max-width: 900px) {
   .mobile-only {
     display: inline-flex !important;
@@ -580,6 +636,7 @@ a {
   .sidebar {
     transform: translateX(-100%);
     width: var(--sidebar-w) !important;
+    padding-bottom: calc(80px + env(safe-area-inset-bottom));
   }
   .sidebar.mobile-open {
     transform: translateX(0);
@@ -604,10 +661,53 @@ a {
   .main-stage,
   .app-shell.is-workspace-rail .main-stage {
     margin-left: 0;
-    padding: 16px 14px 36px;
+    padding: 16px 14px calc(76px + env(safe-area-inset-bottom));
   }
   .app-shell.is-workspace-rail .main-stage {
-    padding: 0;
+    padding: 0 0 calc(68px + env(safe-area-inset-bottom));
+  }
+}
+
+@media (max-width: 900px) {
+  .mobile-bottom-nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: calc(58px + env(safe-area-inset-bottom));
+    padding: 4px 6px env(safe-area-inset-bottom);
+    background: var(--bg-topbar);
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    z-index: 1120;
+    box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.08);
+  }
+  .mobile-nav-btn {
+    flex: 1;
+    min-width: 0;
+    height: 46px;
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    font-size: 10.5px;
+    font-weight: 500;
+    border-radius: var(--radius-md);
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .mobile-nav-btn i {
+    font-size: 15px;
+  }
+  .mobile-nav-btn.active {
+    color: var(--accent);
+    font-weight: 600;
   }
 }
 
@@ -620,12 +720,41 @@ a {
   .topbar-right {
     gap: 6px;
   }
-  .topbar-context {
+  .app-shell:not(.is-workspace-view) .topbar-context {
     display: none;
+  }
+  .app-shell.is-workspace-view .topbar-brand .brand-name,
+  .app-shell.is-workspace-view .topbar-proj-crumb .badge,
+  .app-shell.is-workspace-view .topbar-proj-crumb > .text-muted {
+    display: none;
+  }
+  .topbar-proj-crumb {
+    padding-left: 6px;
+    gap: 4px;
+  }
+  .topbar-proj-title {
+    max-width: 120px;
+    font-size: 12.5px;
   }
   .theme-pill-btn {
     padding: 3px 6px;
     font-size: 10.5px;
+  }
+  .net-pill {
+    padding: 3px 7px;
+    font-size: 10px;
+  }
+  .topbar-user {
+    padding-left: 6px;
+  }
+  .auth-card {
+    padding: 26px 20px;
+  }
+}
+
+@media (max-width: 420px) {
+  .theme-pill-group {
+    display: none;
   }
 }
 
@@ -633,6 +762,9 @@ a {
   .app-topbar,
   .sidebar,
   .sidebar-backdrop,
+  .mobile-bottom-nav,
+  .impersonate-bar,
+  .announcement-bar,
   .ws-tabs-bar,
   .data-sidebar,
   .page-head-actions,

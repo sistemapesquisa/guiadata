@@ -1,5 +1,6 @@
 import { state } from './core/state.js';
 import {
+  escapeHtml,
   closeModal,
   showToast,
   canViewProjects,
@@ -12,6 +13,8 @@ import {
   showLoginScreen,
   showAppWorkspace,
   updateSidebarPermissions,
+  getDevReturnSession,
+  stopImpersonationSession,
   logout
 } from './modules/auth.js';
 import { loadForms, renderProjectsView, openCreateProjectModal } from './modules/projects.js';
@@ -150,13 +153,19 @@ async function navigate(view, extraData = null) {
   toggleMobileSidebar(false);
 
   const shell = document.getElementById('app-shell');
-  if (shell) shell.classList.toggle('is-workspace-rail', view === 'workspace');
+  if (shell) {
+    shell.classList.toggle('is-workspace-rail', view === 'workspace');
+    shell.classList.toggle('is-workspace-view', view === 'workspace');
+  }
 
   const statusPanel = document.getElementById('sidebar-status-panel');
   if (statusPanel) statusPanel.classList.toggle('is-hidden', view !== 'projects' || !canViewProjects());
 
+  const activeTarget = view === 'workspace' ? 'projects' : view;
   document.querySelectorAll('#sidebar-nav .nav-link').forEach((btn) => {
-    const activeTarget = view === 'workspace' ? 'projects' : view;
+    btn.classList.toggle('active', btn.dataset.view === activeTarget);
+  });
+  document.querySelectorAll('#mobile-bottom-nav .mobile-nav-btn[data-view]').forEach((btn) => {
     btn.classList.toggle('active', btn.dataset.view === activeTarget);
   });
 
@@ -180,10 +189,49 @@ async function navigate(view, extraData = null) {
     } else if (view === 'audit') {
       await renderAuditView(container);
     } else if (view === 'dev') {
-      await renderDevControlView(container);
+      await renderDevControlView(container, async (fromImpersonate = false) => {
+        await bootstrapAuthenticatedApp();
+        if (!fromImpersonate && state.activeView === 'dev') await navigate('dev');
+      });
     }
   } catch (err) {
     showToast('error', err.message || 'Erro ao carregar visualização.');
+  }
+}
+
+function renderGlobalBanners(healthInfo = null) {
+  const annBar = document.getElementById('sys-announcement-bar');
+  if (annBar && healthInfo) {
+    const ann = healthInfo.announcement;
+    if (ann && ann.active && ann.text) {
+      annBar.className = `announcement-bar is-${ann.level || 'info'}`;
+      annBar.textContent = ann.text;
+    } else {
+      annBar.className = 'announcement-bar is-hidden';
+      annBar.textContent = '';
+    }
+  }
+
+  const impBar = document.getElementById('dev-impersonate-bar');
+  if (impBar) {
+    const devRet = getDevReturnSession();
+    if (devRet && state.user) {
+      impBar.classList.remove('is-hidden');
+      impBar.innerHTML = `
+        <span>Visualizando o sistema como <strong>${escapeHtml(state.user.name)}</strong> (@${escapeHtml(state.user.username || '')})</span>
+        <button type="button" class="btn btn-sm btn-primary" id="btn-exit-impersonate">Voltar ao Painel Dev</button>
+      `;
+      impBar.querySelector('#btn-exit-impersonate')?.addEventListener('click', async () => {
+        if (stopImpersonationSession()) {
+          showAppWorkspace();
+          await bootstrapAuthenticatedApp();
+          await navigate('dev');
+        }
+      });
+    } else {
+      impBar.classList.add('is-hidden');
+      impBar.innerHTML = '';
+    }
   }
 }
 
@@ -194,6 +242,7 @@ async function connectWebSocket() {
   if (!window.location.protocol.startsWith('http')) return;
   try {
     const h = await fetch('/api/health').then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    if (h) renderGlobalBanners(h);
     if (!h || h.wsSupported === false) return;
   } catch {
     return;
@@ -224,6 +273,7 @@ async function connectWebSocket() {
 async function bootstrapAuthenticatedApp() {
   await Promise.all([loadForms(), loadUserLibrary().catch(() => {}), loadRolesCatalog().catch(() => {})]);
   updateSidebarPermissions();
+  renderGlobalBanners(null);
   await syncOfflineQueue();
   connectWebSocket();
   if (!canViewProjects()) {
@@ -236,6 +286,13 @@ async function bootstrapAuthenticatedApp() {
 function bindShellEvents() {
   document.querySelectorAll('#sidebar-nav .nav-link[data-view]').forEach((btn) => {
     btn.addEventListener('click', () => navigate(btn.dataset.view));
+  });
+  document.querySelectorAll('#mobile-bottom-nav .mobile-nav-btn[data-view]').forEach((btn) => {
+    btn.addEventListener('click', () => navigate(btn.dataset.view));
+  });
+  document.getElementById('mobile-more-menu')?.addEventListener('click', () => {
+    const sb = document.getElementById('sidebar');
+    toggleMobileSidebar(!(sb && sb.classList.contains('mobile-open')));
   });
 
   document.querySelectorAll('.status-rail-btn[data-sb-status]').forEach((btn) => {

@@ -883,6 +883,9 @@ function bindBuilderEvents(host, formObj, navActions) {
       handle: '.drag-handle',
       draggable: '.q-card',
       animation: 150,
+      delay: 140,
+      delayOnTouchOnly: true,
+      touchStartThreshold: 5,
       onEnd: (evt) => {
         const fromIdx = Number(evt.item?.dataset?.qIdx);
         const cards = Array.from(listEl.querySelectorAll('.q-card'));

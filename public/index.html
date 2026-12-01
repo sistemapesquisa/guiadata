@@ -3,14 +3,17 @@
 
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <title>GuiaData — Pesquisas de Campo &amp; ODK</title>
   <meta name="description"
     content="Plataforma de pesquisas eleitorais e de campo com construtor visual simples, coleta Web/ODK Collect, mapa interativo e auditoria em áudio.">
   <meta name="theme-color" content="#1d4ed8">
 
   <link rel="canonical" href="./">
-  <link rel="manifest" href="manifest.json?v=11.4.0">
+  <link rel="manifest" href="manifest.json?v=11.5.0">
   <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -41,14 +44,14 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
     integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
-  <link rel="stylesheet" href="css/tokens.css?v=11.4.0">
-  <link rel="stylesheet" href="css/layout.css?v=11.4.0">
-  <link rel="stylesheet" href="css/components.css?v=11.4.0">
+  <link rel="stylesheet" href="css/tokens.css?v=11.5.0">
+  <link rel="stylesheet" href="css/layout.css?v=11.5.0">
+  <link rel="stylesheet" href="css/components.css?v=11.5.0">
 
   <script>
     if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
       window.addEventListener('load', function () {
-        navigator.serviceWorker.register('service-worker.js?v=11.4.0').catch(function () {});
+        navigator.serviceWorker.register('service-worker.js?v=11.5.0').catch(function () {});
       });
     }
   </script>
@@ -183,9 +186,34 @@
       </aside>
 
       <main id="main-stage" class="main-stage">
+        <div id="dev-impersonate-bar" class="impersonate-bar is-hidden"></div>
+        <div id="sys-announcement-bar" class="announcement-bar is-hidden"></div>
         <div id="page-container" class="page-container"></div>
       </main>
     </div>
+
+    <nav id="mobile-bottom-nav" class="mobile-bottom-nav no-print" aria-label="Navegação móvel">
+      <button type="button" class="mobile-nav-btn active" data-view="projects">
+        <i class="fa-solid fa-folder-open" aria-hidden="true"></i>
+        <span>Projetos</span>
+      </button>
+      <button type="button" class="mobile-nav-btn" data-view="collector">
+        <i class="fa-solid fa-mobile-screen" aria-hidden="true"></i>
+        <span>Coletor</span>
+      </button>
+      <button type="button" class="mobile-nav-btn" data-view="team">
+        <i class="fa-solid fa-users" aria-hidden="true"></i>
+        <span>Equipe</span>
+      </button>
+      <button type="button" class="mobile-nav-btn is-hidden" data-view="audit">
+        <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
+        <span>Auditoria</span>
+      </button>
+      <button type="button" class="mobile-nav-btn" id="mobile-more-menu">
+        <i class="fa-solid fa-bars" aria-hidden="true"></i>
+        <span>Menu</span>
+      </button>
+    </nav>
   </div>
 
   <!-- Global Modal Host -->
@@ -204,7 +232,7 @@
 
   <div id="toast-root" class="toast-stack" aria-live="polite"></div>
 
-  <script type="module" src="js/main.js?v=11.4.0"></script>
+  <script type="module" src="js/main.js?v=11.5.0"></script>
 </body>
 
 </html>
